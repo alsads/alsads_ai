@@ -417,6 +417,15 @@ body.playing .eq i:nth-child(3){animation-delay:-.7s}
 }
 @keyframes lgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes lgSpin{to{transform:rotate(360deg)}}
+
+/* ملاحظات لجنة التصحيح */
+.gr-status{display:flex;flex-direction:column;gap:4px;padding:14px;margin:14px 0 6px;border:1px dashed var(--accent);border-radius:14px;background:var(--accent-soft)}
+.gr-status span{color:var(--muted);font-size:.92rem}
+.gr-benefits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 18px}
+.gr-benefits .card{padding:16px;min-width:0}.gr-benefits h3{margin:0 0 6px;font-size:1.02rem}.gr-benefits p{margin:0;line-height:1.8;font-size:.92rem}
+.gr-subj{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
+.gr-s{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-width:0}
+.gr-s small{color:var(--muted);font-size:.8rem}
 </style>
 
 
@@ -823,6 +832,8 @@ const ICONS = {
   plan:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   exams:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 11l2 2 4-4M9 17h6"/>',
   sub:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  daily:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  grading:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
   about:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -831,6 +842,8 @@ const SIDE = [
   {k:'subjects', t:'المواد', h:'#subjects'},
   {k:'plan', t:'الجدول والتقويم', h:'#plan'},
   {k:'exams', t:'الاختبارات والأسئلة', h:'#exams', sub:[['ministerial','الوزاريات'],['curriculum','اختبارات من المنهج'],['enrich','إثرائيات']]},
+  {k:'daily', t:'الاختبار اليومي', h:'#daily'},
+  {k:'grading', t:'ملاحظات لجنة التصحيح', h:'#grading'},
   {k:'sub', t:'الاشتراك', h:'#subscribe'},
   {k:'about', t:'من أنا', h:'#about'}
 ];
@@ -838,6 +851,7 @@ function sideActive(h){
   const id = h.split('-')[0];
   if(!h || h === 'home') return 'home';
   if(h === 'subscribe') return 'sub';
+  if(h === 'daily' || h === 'grading') return h;
   if(h === 'plan' || h === 'about' || h === 'subjects') return h;
   return id === 'exams' ? 'exams' : 'subjects';
 }
@@ -918,7 +932,6 @@ function renderHome(){
         <div><b>${avg}</b><span>متوسط آخر النتائج</span></div>
       </div>
     </header>
-    <section class="daily" id="daily" aria-label="سؤال اليوم"></section>
     <section class="cd" aria-label="موعد الامتحان">
       <div><span class="muted small">العدّ التنازلي لامتحانك</span><div><b>${dlTxt}</b></div></div>
       <label>موعد الامتحان<input id="examDate" type="date" value="${esc(examDate)}"></label>
@@ -960,7 +973,6 @@ function renderHome(){
     <footer><span>ملخصات للمراجعة السريعة. ارجع دائمًا إلى الكتاب المنهجي.</span><a href="#about">من أنا</a></footer>`;
   $('#examDate').onchange = e => { examDate = e.target.value; store.set('sixth-examdate', examDate); renderHome(); };
   bindTimer();
-  renderDaily();
 }
 
 /* ---------- صفحة المواد ---------- */
@@ -1763,6 +1775,38 @@ function bindSubscribe(){
   };
 }
 
+
+/* ---------- صفحة الاختبار اليومي ---------- */
+function renderDailyPage(){
+  app.innerHTML = `
+    ${topbar()}
+    <h1>الاختبار اليومي</h1>
+    <p class="lede">سؤال واحد جديد كل يوم من مواد السادس العلمي. حلّه كل يوم لتبني سلسلة أيام متتالية، وتحدَّ به زملاءك.</p>
+    <section class="daily" id="daily" aria-label="سؤال اليوم"></section>
+    <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
+  renderDaily();
+}
+
+/* ---------- صفحة ملاحظات لجنة التصحيح ---------- */
+function renderGrading(){
+  const benefits = [
+    ['اعرف أين تضيع الدرجات', 'ملاحظات لجنة التصحيح تُظهر الأخطاء التي يُنقَص عليها من الدرجة في الامتحان الوزاري، لتعرفها قبل أن تقع فيها.'],
+    ['مرتّبة حسب المادة', 'لكل مادة ملاحظاتها الخاصة، فتراجع ما يخص الفيزياء أو الإنجليزي أو غيرهما مباشرة وبلا بحث.'],
+    ['قائمة تفحص بها ورقتك', 'قبل أن تسلّم ورقتك، وأثناء حلّك للأسئلة الوزارية للتدريب، تراجع الملاحظات وتتأكد أنك لم تفوّت شيئًا.']
+  ];
+  app.innerHTML = `
+    ${topbar()}
+    <h1>ملاحظات لجنة التصحيح</h1>
+    <p class="lede">هنا تجد ما تلاحظه لجنة تصحيح الأسئلة الوزارية على إجابات الطلاب، وكيف تتأثر الدرجة به. الهدف أن تحافظ على كل درجة تستحقها.</p>
+    <div class="gr-status" role="status"><b>قيد الإعداد</b><span>تُضاف الملاحظات في هذه الصفحة حين تتوفر، مادة بعد مادة.</span></div>
+    <h2>ما فائدة هذه الخانة لك؟</h2>
+    <div class="gr-benefits">${benefits.map(([t, d]) => `<article class="card"><h3>${t}</h3><p class="muted">${d}</p></article>`).join('')}</div>
+    <h2>المواد</h2>
+    <div class="gr-subj">${SUBJECTS.map(x => `<div class="gr-s" style="--h:${x.h}"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b><small>الملاحظات قريبًا</small></div>`).join('')}</div>
+    <div class="sb-phase"><b>كيف تستفيد منها مستقبلًا؟</b><span>عند إضافة الملاحظات، افتح مادتك قبل أي اختبار تدريبي، وراجع ما تنتبه له اللجنة، ثم حلّ الأسئلة الوزارية وأنت تتجنب تلك الأخطاء.</span></div>
+    <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
+}
+
 /* ---------- التوجيه ---------- */
 function route(){
   const h = location.hash.slice(1), parts = h.split('-'), id = parts[0], part = parts.slice(1).join('-');
@@ -1774,6 +1818,8 @@ function route(){
   else if(h === 'subjects') renderSubjects();
   else if(h === 'plan') renderPlan();
   else if(h === 'subscribe') renderSubscribe();
+  else if(h === 'daily') renderDailyPage();
+  else if(h === 'grading') renderGrading();
   else if(h === 'about') renderAbout();
   else if(id === 'exams') renderExams(part);
   else if(!x) renderHome();
