@@ -426,6 +426,39 @@ body.playing .eq i:nth-child(3){animation-delay:-.7s}
 .gr-subj{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
 .gr-s{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-width:0}
 .gr-s small{color:var(--muted);font-size:.8rem}
+
+/* هدف اليوم */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.goals{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);backdrop-filter:blur(14px)}
+.goal-form{display:flex;gap:10px;flex-wrap:wrap}
+.goal-form input{flex:1 1 220px;min-width:0;font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:46px}
+.goal-form .btn{min-height:46px;min-width:110px}
+.g-banner{display:flex;align-items:center;gap:14px;padding:12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid var(--line)}
+.g-banner>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.g-banner b{font-size:1.05rem}.g-banner span:not([class]),.g-banner>div>span{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.g-banner.go{border-color:var(--accent);background:var(--accent-soft)}
+.g-banner.done,.g-banner.all{border-color:var(--good);background:var(--good-bg)}
+.g-banner.next{border-color:var(--accent);background:var(--accent-soft)}
+.g-emo{font-size:2.2rem;line-height:1;animation:gPop .6s cubic-bezier(.2,1.6,.4,1) both}
+.g-arrow{font-size:1.8rem;color:var(--accent);font-weight:800}
+.g-pulse{width:14px;height:14px;flex:none;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent)}
+.goal-list{list-style:none;margin:12px 0 6px;padding:0;display:grid;gap:8px}
+.goal-list:empty{display:none}
+.g-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.g-item.active{border-color:var(--accent)}
+.g-item.done .g-t{text-decoration:line-through;color:var(--muted)}
+.g-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.g-tag{color:var(--accent);font-size:.78rem;white-space:nowrap}.g-tag.q{color:var(--muted)}
+.g-chk{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--accent);background:transparent;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--accent)}
+.g-chk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.g-chk:hover svg{opacity:1}
+.g-chk.on{background:var(--good);border-color:var(--good);color:#fff;cursor:default}.g-chk.on svg{opacity:1}
+.g-chk.off{border-color:var(--line);border-style:dashed;cursor:default}
+.g-del{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:1.5rem;cursor:pointer;border-radius:10px}
+.g-del:hover{color:var(--bad)}
+@keyframes gPop{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes gPulse{0%{box-shadow:0 0 0 0 rgba(101,229,210,.6)}100%{box-shadow:0 0 0 14px rgba(101,229,210,0)}}
+@media (prefers-reduced-motion:no-preference){.g-pulse{animation:gPulse 1.6s ease-out infinite}}
 </style>
 
 
@@ -948,6 +981,17 @@ function renderHome(){
       <a class="xc" href="#subscribe"><b>الاشتراك</b><span>خطة لحاق للتراكمات ثم مراجعات الوزاري، وأتابعك على تيليغرام.</span></a>
       <a class="xc" href="#exams-mixed"><b>اكتشف مستواك</b><span>10 أسئلة تكشف مستواك، وتتحدى بها زملاءك.</span></a>
     </div>
+    <h2>هدف اليوم</h2>
+    <section class="goals" id="goals" aria-label="هدف اليوم">
+      <div id="goalMsg" aria-live="polite"></div>
+      <form class="goal-form" id="goalForm" autocomplete="off">
+        <label class="sr" for="goalIn">اكتب هدفك لليوم</label>
+        <input id="goalIn" type="text" maxlength="80" placeholder="اكتب هدفك لليوم...">
+        <button class="btn" id="goalBtn" type="submit">ابدأ</button>
+      </form>
+      <ul class="goal-list" id="goalList"></ul>
+      <p class="muted small" id="goalStat"></p>
+    </section>
     <h2>مؤقت المذاكرة</h2>
     <section class="timer" aria-label="مؤقت المذاكرة">
       <div class="presets" role="group" aria-label="نمط المؤقت">
@@ -973,6 +1017,89 @@ function renderHome(){
     <footer><span>ملخصات للمراجعة السريعة. ارجع دائمًا إلى الكتاب المنهجي.</span><a href="#about">من أنا</a></footer>`;
   $('#examDate').onchange = e => { examDate = e.target.value; store.set('sixth-examdate', examDate); renderHome(); };
   bindTimer();
+  bindGoals();
+}
+
+
+/* ---------- هدف اليوم ---------- */
+const GOAL_CHEERS = [
+  ['🎉', 'أحسنت يا بطل! أنجزت مهمتك.'],
+  ['🏆', 'عمل رائع! كل مهمة تقرّبك من حلمك.'],
+  ['🔥', 'نار يا بطل! واصل بهذا الحماس.'],
+  ['🚀', 'انطلقت! خطوة جديدة نحو النجاح.'],
+  ['⭐', 'ممتاز! أنت تصنع نتيجتك بيدك.'],
+  ['💪', 'قوة وإصرار! أنجزتها كما خططت.']
+];
+let goals = store.get('sixth-goals', null);
+const goalsTotalKey = 'sixth-goals-total';
+function goalsToday(){
+  const day = dkey(new Date());
+  if(!goals || goals.day !== day || !Array.isArray(goals.list)) goals = {day, list: []};
+  return goals;
+}
+const saveGoals = () => store.set('sixth-goals', goals);
+let goalMsg = null; /* رسالة تظهر بعد حدث: {k:'start'|'done'|'all', i} */
+function renderGoals(){
+  const g = goalsToday(), list = g.list;
+  const active = list.find(x => x.st === 'active'), queued = list.filter(x => x.st === 'queued');
+  const doneN = list.filter(x => x.st === 'done').length;
+  let msg = '';
+  if(goalMsg && goalMsg.k === 'done'){
+    const c = GOAL_CHEERS[goalMsg.i % GOAL_CHEERS.length];
+    msg = `<div class="g-banner done"><span class="g-emo" aria-hidden="true">${c[0]}</span><div><b>${c[1]}</b><span>تم حفظ إنجازك.</span></div></div>`;
+  }
+  if(active){
+    msg += `<div class="g-banner go"><span class="g-pulse" aria-hidden="true"></span><div><b>مهمتك بدأت، هيا يا بطل!</b><span>${esc(active.t)}</span></div></div>`;
+  } else if(queued.length){
+    msg += `<div class="g-banner next"><span class="g-arrow" aria-hidden="true">←</span><div><b>هيا أكمل المهمة التالية</b><span>${esc(queued[0].t)}</span></div><button class="btn" type="button" data-gnext="${queued[0].id}">ابدأ</button></div>`;
+  } else if(list.length && doneN === list.length){
+    msg += `<div class="g-banner all"><span class="g-emo" aria-hidden="true">🌟</span><div><b>أنجزت كل مهام اليوم!</b><span>أضف هدفًا جديدًا إن أردت المزيد.</span></div></div>`;
+  }
+  $('#goalMsg').innerHTML = msg;
+  $('#goalBtn').textContent = active ? 'أضف للقائمة' : 'ابدأ';
+  $('#goalList').innerHTML = list.map(x => {
+    const cls = x.st === 'done' ? 'done' : x.st === 'active' ? 'active' : 'queued';
+    const chk = x.st === 'active'
+      ? `<button class="g-chk" type="button" data-gdone="${x.id}" aria-label="تم إنجاز: ${esc(x.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`
+      : x.st === 'done'
+        ? `<span class="g-chk on" role="img" aria-label="منجزة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
+        : `<span class="g-chk off" aria-hidden="true"></span>`;
+    const tag = x.st === 'active' ? '<small class="g-tag">جارية</small>' : x.st === 'queued' ? '<small class="g-tag q">بالانتظار</small>' : '';
+    return `<li class="g-item ${cls}">${chk}<span class="g-t">${esc(x.t)}</span>${tag}<button class="g-del" type="button" data-gdel="${x.id}" aria-label="حذف المهمة">×</button></li>`;
+  }).join('');
+  const tot = +store.get(goalsTotalKey, 0) || 0;
+  $('#goalStat').textContent = (list.length ? `أنجزت ${doneN} من ${list.length} اليوم. ` : '') + (tot ? `مجموع ما أنجزته منذ بدأت: ${tot} مهمة.` : '');
+}
+function bindGoals(){
+  goalMsg = null;
+  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  $('#goalForm').onsubmit = e => {
+    e.preventDefault();
+    const inp = $('#goalIn'), t = inp.value.trim().slice(0, 80);
+    if(!t){ inp.focus(); return; }
+    const g = goalsToday(), hasActive = g.list.some(x => x.st === 'active');
+    g.list.push({id: id(), t, st: hasActive ? 'queued' : 'active'});
+    saveGoals(); inp.value = ''; goalMsg = hasActive ? null : {k: 'start'};
+    renderGoals(); inp.focus();
+  };
+  $('#goals').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    const g = goalsToday();
+    if(b.dataset.gdone){
+      const x = g.list.find(v => v.id === b.dataset.gdone); if(!x || x.st !== 'active') return;
+      x.st = 'done'; store.set(goalsTotalKey, (+store.get(goalsTotalKey, 0) || 0) + 1);
+      goalMsg = {k: 'done', i: Math.floor(Math.random() * GOAL_CHEERS.length)};
+    } else if(b.dataset.gnext){
+      const x = g.list.find(v => v.id === b.dataset.gnext); if(!x) return;
+      x.st = 'active'; goalMsg = {k: 'start'};
+    } else if(b.dataset.gdel){
+      const x = g.list.find(v => v.id === b.dataset.gdel);
+      g.list = g.list.filter(v => v.id !== b.dataset.gdel); goalMsg = null;
+      if(x && x.st === 'done') store.set(goalsTotalKey, Math.max(0, (+store.get(goalsTotalKey, 0) || 0) - 1));
+    } else return;
+    saveGoals(); renderGoals();
+  };
+  renderGoals();
 }
 
 /* ---------- صفحة المواد ---------- */
