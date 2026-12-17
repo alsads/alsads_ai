@@ -459,6 +459,18 @@ body.playing .eq i:nth-child(3){animation-delay:-.7s}
 @keyframes gPop{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 @keyframes gPulse{0%{box-shadow:0 0 0 0 rgba(101,229,210,.6)}100%{box-shadow:0 0 0 14px rgba(101,229,210,0)}}
 @media (prefers-reduced-motion:no-preference){.g-pulse{animation:gPulse 1.6s ease-out infinite}}
+
+/* اختصارات مصغّرة */
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:14px 0 6px}
+.qt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;text-align:center;font-size:.82rem;font-weight:600;min-height:44px;min-width:0}
+.qt svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qt:hover{border-color:rgba(101,229,210,.55)}
+/* مثال توضيحي للهدف */
+.g-demo{margin:12px 0 4px;padding:12px;border:1px dashed var(--line);border-radius:14px;opacity:.92}
+.g-demo-tag{display:inline-block;margin-bottom:8px;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.75rem;font-weight:600}
+.g-demo .g-item{pointer-events:none}
+.g-demo .g-chk{width:40px;height:40px}
+.g-how{margin:10px 0 0;padding:0 22px 0 0;color:var(--muted);font-size:.88rem;line-height:1.9}
 </style>
 
 
@@ -865,6 +877,7 @@ const ICONS = {
   plan:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   exams:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 11l2 2 4-4M9 17h6"/>',
   sub:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  level:'<path d="M5 20V11M12 20V5M19 20v-7"/>',
   daily:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   grading:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
   about:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
@@ -973,22 +986,22 @@ function renderHome(){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>خطة اليوم</h3><a href="#plan">افتح الجدول</a></div>
       ${tList}
     </section>
-    <h2>ابدأ من هنا</h2>
-    <div class="cards">
-      <a class="xc" href="#subjects"><b>المواد</b><span>ملخصات الفصول لكل مادة مع اختبار قصير.</span></a>
-      <a class="xc" href="#plan"><b>الجدول والتقويم</b><span>خطط لشهر أو شهرين وحدّد وقت كل مادة.</span></a>
-      <a class="xc" href="#exams"><b>الاختبارات والأسئلة</b><span>وزاريات واختبارات من المنهج وإثرائيات.</span></a>
-      <a class="xc" href="#subscribe"><b>الاشتراك</b><span>خطة لحاق للتراكمات ثم مراجعات الوزاري، وأتابعك على تيليغرام.</span></a>
-      <a class="xc" href="#exams-mixed"><b>اكتشف مستواك</b><span>10 أسئلة تكشف مستواك، وتتحدى بها زملاءك.</span></a>
-    </div>
+    <nav class="quick" aria-label="اختصارات">
+      <a class="qt" href="#subjects">${ico('subjects')}<span>المواد</span></a>
+      <a class="qt" href="#plan">${ico('plan')}<span>الجدول</span></a>
+      <a class="qt" href="#exams">${ico('exams')}<span>الاختبارات</span></a>
+      <a class="qt" href="#exams-mixed">${ico('level')}<span>اكتشف مستواك</span></a>
+      <a class="qt" href="#subscribe">${ico('sub')}<span>الاشتراك</span></a>
+    </nav>
     <h2>هدف اليوم</h2>
     <section class="goals" id="goals" aria-label="هدف اليوم">
       <div id="goalMsg" aria-live="polite"></div>
       <form class="goal-form" id="goalForm" autocomplete="off">
         <label class="sr" for="goalIn">اكتب هدفك لليوم</label>
-        <input id="goalIn" type="text" maxlength="80" placeholder="اكتب هدفك لليوم...">
+        <input id="goalIn" type="text" maxlength="80" placeholder="مثال: أقرأ الفصل الأول فيزياء">
         <button class="btn" id="goalBtn" type="submit">ابدأ</button>
       </form>
+      <div id="goalDemo"></div>
       <ul class="goal-list" id="goalList"></ul>
       <p class="muted small" id="goalStat"></p>
     </section>
@@ -1056,6 +1069,10 @@ function renderGoals(){
     msg += `<div class="g-banner all"><span class="g-emo" aria-hidden="true">🌟</span><div><b>أنجزت كل مهام اليوم!</b><span>أضف هدفًا جديدًا إن أردت المزيد.</span></div></div>`;
   }
   $('#goalMsg').innerHTML = msg;
+  $('#goalDemo').innerHTML = list.length ? '' : `<div class="g-demo" role="img" aria-label="مثال توضيحي لشكل الهدف اليومي">
+      <small class="g-demo-tag">مثال توضيحي لشكل هدفك</small>
+      <div class="g-item active"><span class="g-chk off" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="g-t">أقرأ الفصل الأول من الفيزياء وأحلّ أسئلته</span><small class="g-tag">جارية</small></div>
+      <ol class="g-how"><li>اكتب هدفك القرائي لليوم</li><li>اضغط «ابدأ» لتبدأ المهمة</li><li>علّم صح ✓ عند الإنجاز لتحصل على تحفيز</li></ol></div>`;
   $('#goalBtn').textContent = active ? 'أضف للقائمة' : 'ابدأ';
   $('#goalList').innerHTML = list.map(x => {
     const cls = x.st === 'done' ? 'done' : x.st === 'active' ? 'active' : 'queued';
