@@ -9,6 +9,7 @@
 <title>السادس AI</title>
 <meta name="claude:search" content="السادس AI: موقع دراسي عربي لطلاب السادس العلمي. لكل مادة (الفيزياء، الكيمياء، الأحياء، الرياضيات، الإنجليزية، العربية، التربية الإسلامية) عدد فصولها أو وحداتها، ومواضيع مراجعة سريعة مع ملخص لكل موضوع، واختبار شامل يدل الطالب على المواضيع التي يحتاج مراجعتها، وحفظ التقدم ومؤقت مذاكرة وتقويم شهري للتخطيط يضيف فيه الطالب مواد كل يوم مع الوقت والملاحظات، وقسم اختبارات (وزاريات ومن المنهج وإثرائيات) وقائمة جانبية للتنقل وصفحة تعريف بصاحب الموقع، بخلفية فضائية هادئة. سؤال يومي وسلسلة أيام وموسيقى هادئة. Study site, calendar planner, daily question. فيه قسم اشتراك يرتب خطة لحاق التراكمات.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<script>try{var __u=JSON.parse(localStorage.getItem('sixth-ui')||'{}'),__p=__u.perf||'auto',__n=navigator,__w=localStorage.getItem('sixth-perf-auto')==='1'||(__n.deviceMemory&&__n.deviceMemory<=2)||(__n.hardwareConcurrency&&__n.hardwareConcurrency<=2)||(__n.connection&&__n.connection.saveData);if(__p==='on'||(__p==='auto'&&__w))document.documentElement.classList.add('lite')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
@@ -471,6 +472,19 @@ body.playing .eq i:nth-child(3){animation-delay:-.7s}
 .g-demo .g-item{pointer-events:none}
 .g-demo .g-chk{width:40px;height:40px}
 .g-how{margin:10px 0 0;padding:0 22px 0 0;color:var(--muted);font-size:.88rem;line-height:1.9}
+
+/* ===== أداء: يتوقف اللمعان والحركة حين تكون الصفحة مخفية ===== */
+html.hid *,html.hid *:before,html.hid *:after{animation-play-state:paused!important}
+/* ===== وضع الأداء الخفيف (تلقائي للأجهزة الضعيفة): نفس الشكل بدون المؤثرات الثقيلة ===== */
+html.lite *,html.lite *:before,html.lite *:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .bg{animation:none;filter:none}
+html.lite body:before,html.lite body:after{animation:none}
+html.lite body:after{filter:none}
+html.lite .bg .aurora,html.lite .bg i.star{animation:none}
+html.lite #app>*{animation:none}
+html.lite .hero-logo,html.lite .hero-logo:before,html.lite .g-pulse{animation:none}
+html.lite .warm-overlay{mix-blend-mode:normal;background:rgba(255,140,40,.11)}
+html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 </style>
 
 
@@ -799,13 +813,13 @@ const logoSvg = () => { const k = ++__lg; return `<svg xmlns="http://www.w3.org/
 <radialGradient id="bg${k}" cx="68%" cy="22%" r="85%"><stop offset="0" stop-color="#1d4b73"/><stop offset=".55" stop-color="#0d1c36"/><stop offset="1" stop-color="#060b18"/></radialGradient>
 <linearGradient id="pg${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff3e4"/><stop offset="1" stop-color="#22c1b0"/></linearGradient>
 <linearGradient id="orb${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#65e5d2" stop-opacity=".1"/><stop offset=".5" stop-color="#65e5d2"/><stop offset="1" stop-color="#9ad7ff" stop-opacity=".2"/></linearGradient>
-<filter id="glow${k}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="gl${k}"><stop offset="0" stop-color="#65e5d2" stop-opacity=".5"/><stop offset=".55" stop-color="#65e5d2" stop-opacity=".2"/><stop offset="1" stop-color="#65e5d2" stop-opacity="0"/></radialGradient>
 </defs>
 <rect class="lg" aria-hidden="true" focusable="false" rx="228" fill="url(#bg${k})"/>
 <g fill="#cfeaff" opacity=".8"><circle cx="170" cy="190" r="4"/><circle cx="300" cy="120" r="3"/><circle cx="830" cy="170" r="4"/><circle cx="900" cy="330" r="3"/><circle cx="130" cy="480" r="3"/><circle cx="880" cy="620" r="4"/><circle cx="220" cy="760" r="3"/><circle cx="760" cy="780" r="3"/></g>
 <g transform="translate(0 0)">
 <g transform="rotate(-18 512 520)"><ellipse cx="512" cy="520" rx="360" ry="120" fill="none" stroke="url(#orb${k})" stroke-width="7"/><circle cx="872" cy="520" r="20" fill="#9ad7ff"/><circle cx="872" cy="520" r="34" fill="#9ad7ff" opacity=".25"/></g>
-<circle cx="512" cy="360" r="90" fill="#65e5d2" opacity=".35" filter="url(#glow${k})"/>
+<circle cx="512" cy="360" r="135" fill="url(#gl${k})"/>
 <path d="M512 250 C522 320 545 343 614 360 C545 377 522 400 512 470 C502 400 479 377 410 360 C479 343 502 320 512 250Z" fill="#f2fffc"/>
 <path d="M690 330 C693 346 699 352 715 355 C699 358 693 364 690 380 C687 364 681 358 665 355 C681 352 687 346 690 330Z" fill="#9ad7ff"/>
 <path d="M512 690 C430 650 330 640 250 655 L250 470 C330 455 430 465 512 505Z" fill="url(#pg${k})"/>
@@ -1420,11 +1434,13 @@ function renderRun(kind){
 }
 
 /* ---------- الأجواء: موسيقى، راحة العين، حجم الخط ---------- */
-const uiS = Object.assign({warm:false, fs:1, vol:0.45}, store.get('sixth-ui', {}));
+const uiS = Object.assign({warm:false, fs:1, vol:0.45, perf:'auto'}, store.get('sixth-ui', {}));
 const saveUi = () => store.set('sixth-ui', uiS);
 const FSS = [0.9, 1, 1.12, 1.25];
 const NOTE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 const EYE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const PERF_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
+const liteOn = () => document.documentElement.classList.contains('lite');
 const music = {on:false, ctx:null, master:null, rev:null, timers:[], step:0};
 const musTopBtn = () => `<button class="menu-btn mus" type="button" data-music aria-pressed="${music.on}" aria-label="موسيقى هادئة">${NOTE_SVG}</button>`;
 const sideSettings = () => `<div class="side-set" role="group" aria-label="الأجواء والمظهر">
@@ -1432,6 +1448,7 @@ const sideSettings = () => `<div class="side-set" role="group" aria-label="ال�
   <label class="vol">مستوى الصوت<input type="range" min="0" max="100" value="${Math.round(uiS.vol * 100)}" data-vol></label>
   <span class="share-note" id="musNote" aria-live="polite"></span>
   <button class="set-btn" type="button" data-warm aria-pressed="${!!uiS.warm}">${EYE_SVG}<span>وضع راحة العين</span></button>
+  <button class="set-btn" type="button" data-perf aria-pressed="${liteOn()}">${PERF_SVG}<span>وضع الأداء الخفيف</span></button>
   <div class="fs"><span>حجم الخط</span><button type="button" data-fs="-1" aria-label="تصغير الخط">أ−</button><button type="button" data-fs="1" aria-label="تكبير الخط">أ+</button></div>
 </div>`;
 
@@ -1536,16 +1553,41 @@ function syncUi(){
   document.body.classList.toggle('playing', music.on);
   document.body.classList.toggle('warm', !!uiS.warm);
   document.documentElement.style.setProperty('--fs', uiS.fs);
+  let auto = false; try{ auto = localStorage.getItem('sixth-perf-auto') === '1'; }catch(_){}
+  document.documentElement.classList.toggle('lite', uiS.perf === 'on' || (uiS.perf === 'auto' && auto));
+  document.querySelectorAll('[data-perf]').forEach(b => b.setAttribute('aria-pressed', String(liteOn())));
 }
 document.addEventListener('click', e => {
   if(e.target.closest('[data-music]')) toggleMusic();
   else if(e.target.closest('[data-warm]')){ uiS.warm = !uiS.warm; saveUi(); syncUi(); }
+  else if(e.target.closest('[data-perf]')){ uiS.perf = liteOn() ? 'off' : 'on'; if(uiS.perf === 'off'){ try{ localStorage.removeItem('sixth-perf-auto'); localStorage.removeItem('sixth-perf-slow'); }catch(_){} } saveUi(); syncUi(); }
   else { const f = e.target.closest('[data-fs]'); if(f) setFs(+f.dataset.fs); }
 });
 document.addEventListener('input', e => { if(e.target.matches && e.target.matches('[data-vol]')) setVol(e.target.value / 100); });
 $('.bg').insertAdjacentHTML('afterbegin', '<div class="aurora"></div>');
 document.body.insertAdjacentHTML('beforeend', '<div class="warm-overlay" aria-hidden="true"></div>');
 syncUi();
+/* ---------- أداء: إيقاف الحركة عند إخفاء الصفحة + كشف تلقائي للجهاز البطيء ---------- */
+document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('hid', document.hidden));
+(function perfProbe(){
+  if(uiS.perf !== 'auto' || liteOn() || !window.requestAnimationFrame) return;
+  const run = () => {
+    let last = 0, n = 0, sum = 0, bad = false;
+    const tick = t => {
+      if(document.hidden){ bad = true; return; }
+      if(last){ const d = t - last; if(d > 300){ bad = true; return; } sum += d; n++; }
+      last = t;
+      if(n < 50) return requestAnimationFrame(tick);
+      if(!bad && sum / n > 30){
+        let c = 0; try{ c = (+localStorage.getItem('sixth-perf-slow') || 0) + 1; localStorage.setItem('sixth-perf-slow', c); if(c >= 2) localStorage.setItem('sixth-perf-auto', '1'); }catch(_){}
+        if(c >= 2) syncUi();
+      } else { try{ localStorage.removeItem('sixth-perf-slow'); }catch(_){} }
+    };
+    requestAnimationFrame(tick);
+  };
+  const go = () => setTimeout(run, 1500);
+  if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();
 
 /* ---------- المشاركة والمستوى ---------- */
 const siteUrl = () => location.href.split('#')[0] + '#exams-mixed';
