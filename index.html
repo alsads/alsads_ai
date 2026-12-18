@@ -485,6 +485,15 @@ html.lite #app>*{animation:none}
 html.lite .hero-logo,html.lite .hero-logo:before,html.lite .g-pulse{animation:none}
 html.lite .warm-overlay{mix-blend-mode:normal;background:rgba(255,140,40,.11)}
 html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
+
+/* الطلاب الخارجيون */
+.ex-steps{list-style:none;counter-reset:ex;margin:10px 0 18px;padding:0;display:grid;gap:10px}
+.ex-steps li{counter-increment:ex;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ex-steps li:before{content:counter(ex);flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.ex-steps li>div{flex:1;min-width:150px;display:flex;flex-direction:column;gap:2px}
+.ex-steps li span{font-size:.9rem}
+.ex-go{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.sb-phase .row{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
 </style>
 
 
@@ -893,6 +902,7 @@ const ICONS = {
   sub:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   level:'<path d="M5 20V11M12 20V5M19 20v-7"/>',
   daily:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  ext:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   grading:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
   about:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
@@ -904,6 +914,7 @@ const SIDE = [
   {k:'exams', t:'الاختبارات والأسئلة', h:'#exams', sub:[['ministerial','الوزاريات'],['curriculum','اختبارات من المنهج'],['enrich','إثرائيات']]},
   {k:'daily', t:'الاختبار اليومي', h:'#daily'},
   {k:'grading', t:'ملاحظات لجنة التصحيح', h:'#grading'},
+  {k:'ext', t:'الطلاب الخارجيون', h:'#external'},
   {k:'sub', t:'الاشتراك', h:'#subscribe'},
   {k:'about', t:'من أنا', h:'#about'}
 ];
@@ -912,6 +923,7 @@ function sideActive(h){
   if(!h || h === 'home') return 'home';
   if(h === 'subscribe') return 'sub';
   if(h === 'daily' || h === 'grading') return h;
+  if(h === 'external') return 'ext';
   if(h === 'plan' || h === 'about' || h === 'subjects') return h;
   return id === 'exams' ? 'exams' : 'subjects';
 }
@@ -1993,6 +2005,28 @@ function renderGrading(){
     <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
 }
 
+
+/* ---------- صفحة الطلاب الخارجيين ---------- */
+function renderExternal(){
+  const steps = [
+    ['حدّد موعد امتحانك', 'اختر التاريخ من الرئيسية ليظهر لك عدّاد الأيام المتبقية.', '#home', 'الرئيسية'],
+    ['اكتب ما تراكم عليك', 'حدّد الفصول المتأخرة في كل مادة وكم ساعة تدرس يوميًا.', '#subscribe', 'الاشتراك'],
+    ['رتّب أسبوعك', 'وزّع المواد على أيام الأسبوع والشهر مع وقت كل مادة.', '#plan', 'الجدول والتقويم'],
+    ['اجعل لكل يوم هدفًا واحدًا', 'اكتب هدفك القرائي ودرّس بالمؤقت: 25 دقيقة أو 45 دقيقة.', '#home', 'هدف اليوم'],
+    ['اختبر نفسك باستمرار', 'سؤال كل يوم، ثم اختبار «اكتشف مستواك» لتعرف نقاط ضعفك.', '#daily', 'الاختبار اليومي'],
+    ['تدرّب على الوزاري', 'أسئلة الوزارات السابقة مرتبة، ومعها ملاحظات لجنة التصحيح عند توفرها.', '#exams', 'الاختبارات والأسئلة']
+  ];
+  app.innerHTML = `
+    ${topbar()}
+    <h1>الطلاب الخارجيون</h1>
+    <p class="lede">خطة مرتبة لمن يدرس السادس العلمي خارج المدرسة: كيف تبدأ، وبماذا تستعين من الموقع، وكيف تتابع نفسك حتى يوم الامتحان.</p>
+    <div class="gr-status" role="status"><b>قيد الإعداد</b><span>المعلومات الرسمية الخاصة بالخارجي، مثل التسجيل والمواعيد والشروط، تُضاف هنا حين تتوفر من مصدر رسمي.</span></div>
+    <h2>ابدأ بهذا الترتيب</h2>
+    <ol class="ex-steps">${steps.map(([t, d, h, l]) => `<li><div><b>${t}</b><span class="muted">${d}</span></div><a class="ex-go" href="${h}">${l} ←</a></li>`).join('')}</ol>
+    <div class="sb-phase"><b>تريد خطة خاصة بك؟</b><span>أرتّب لك جدولًا حسب ما تراكم عليك ووقتك، وأتابعك فيه على تيليغرام.</span><div class="row"><a class="btn" href="#subscribe">اطلب خطتك</a><a class="btn ghost" href="${TG_URL}" target="_blank" rel="noopener">تحدّث معي</a></div></div>
+    <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
+}
+
 /* ---------- التوجيه ---------- */
 function route(){
   const h = location.hash.slice(1), parts = h.split('-'), id = parts[0], part = parts.slice(1).join('-');
@@ -2006,6 +2040,7 @@ function route(){
   else if(h === 'subscribe') renderSubscribe();
   else if(h === 'daily') renderDailyPage();
   else if(h === 'grading') renderGrading();
+  else if(h === 'external') renderExternal();
   else if(h === 'about') renderAbout();
   else if(id === 'exams') renderExams(part);
   else if(!x) renderHome();
