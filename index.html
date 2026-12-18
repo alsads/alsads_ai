@@ -503,6 +503,12 @@ html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 .gate-card p{margin:0;color:var(--muted);line-height:1.8}
 .gate-card .btn{width:100%;min-height:48px;justify-content:center;text-align:center;text-decoration:none}
 .gate-card .btn:disabled{opacity:.45;cursor:not-allowed}
+
+.gate-help{width:100%;text-align:center;font-size:.9rem;color:var(--muted)}
+.gate-help summary{cursor:pointer;color:var(--accent);min-height:44px;display:flex;align-items:center;justify-content:center}
+.gate-help p{margin:6px 0}
+.gate-help a,.link-btn{color:var(--accent)}
+.link-btn{font:inherit;background:none;border:0;padding:0 4px;text-decoration:underline;cursor:pointer;min-height:44px}
 </style>
 
 
@@ -542,6 +548,14 @@ html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 
 <script>
 /* ---------- بيانات صاحب الموقع (عدّلها هنا) ---------- */
+/* روابط تيليغرام: tg:// يفتح التطبيق مباشرة دون موقع t.me (المحجوب عند بعض الطلاب) */
+const tgDeep = u => {
+  const m = String(u).match(/t\.me\/(?:joinchat\/|\+)([\w-]+)/);
+  if(m) return 'tg://join?invite=' + m[1];
+  const n = String(u).match(/t\.me\/([\w]+)/);
+  return n ? 'tg://resolve?domain=' + n[1] : u;
+};
+const tgName = u => { const n = String(u).match(/t\.me\/([A-Za-z]\w+)/); return n ? n[1] : ''; };
 const ME = {name:'', telegram:'em11v'};  /* telegram: اسم المستخدم بدون @ */
 
 /* ---------- المحتوى: كل مادة لها فصول، وكل سؤال مربوط برقم فصله c ---------- */
@@ -848,7 +862,7 @@ const logoSvg = () => { const k = ++__lg; return `<svg xmlns="http://www.w3.org/
 </g>
 
 </svg>`; };
-const topbar = () => `<nav class="topbar"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false">القائمة</button><a class="brand" href="#home" aria-label="السادس AI">${logoSvg()}<span>السادس <span class="ai">AI</span></span></a>${musTopBtn()}</nav><div class="social-dock" aria-label="روابط التواصل"><a class="social-icon telegram" href="https://t.me/em11v" target="_blank" rel="noopener" aria-label="تيليغرام: تحدث معي" title="تحدث معي على تيليغرام"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 4.3 18.5 20c-.24 1.1-.88 1.36-1.78.85l-4.92-3.63-2.38 2.3c-.26.26-.48.48-.98.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.62-.2L6.01 13.7l-4.8-1.5c-1.04-.33-1.06-1.04.22-1.54L20.2 3.1c.86-.32 1.61.2 1.5 1.2Z"/></svg></a><button class="social-icon tiktok" type="button" aria-label="تيك توك - الرابط قريباً" title="تيك توك: الرابط سيُضاف لاحقاً" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 7.2a6.9 6.9 0 0 1-4.2-1.4v8.1a6.1 6.1 0 1 1-5.3-6.05v3.3a2.9 2.9 0 1 0 2 2.75V2h3.3c.2 2.1 1.8 3.8 4.2 4.1v1.1Z"/></svg></button></div>`;
+const topbar = () => `<nav class="topbar"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false">القائمة</button><a class="brand" href="#home" aria-label="السادس AI">${logoSvg()}<span>السادس <span class="ai">AI</span></span></a>${musTopBtn()}</nav><div class="social-dock" aria-label="روابط التواصل"><a class="social-icon telegram" href="tg://resolve?domain=em11v" aria-label="تيليغرام: تحدث معي" title="تحدث معي على تيليغرام"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 4.3 18.5 20c-.24 1.1-.88 1.36-1.78.85l-4.92-3.63-2.38 2.3c-.26.26-.48.48-.98.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.62-.2L6.01 13.7l-4.8-1.5c-1.04-.33-1.06-1.04.22-1.54L20.2 3.1c.86-.32 1.61.2 1.5 1.2Z"/></svg></a><button class="social-icon tiktok" type="button" aria-label="تيك توك - الرابط قريباً" title="تيك توك: الرابط سيُضاف لاحقاً" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 7.2a6.9 6.9 0 0 1-4.2-1.4v8.1a6.1 6.1 0 1 1-5.3-6.05v3.3a2.9 2.9 0 1 0 2 2.75V2h3.3c.2 2.1 1.8 3.8 4.2 4.1v1.1Z"/></svg></button></div>`;
 const countRead = s => s.chapters.filter((_, i) => read[s.id + '-' + i]).length;
 const chapLink = (s, i) => {
   const c = s.chapters[i], done = read[s.id + '-' + i];
@@ -1809,7 +1823,7 @@ function renderQuiz(s){
 function renderAbout(){
   const who = ME.name ? `أنا <b>${ME.name}</b>، طالب سادس علمي مثلك.` : 'أنا طالب سادس علمي مثلك.';
   const contact = ME.telegram
-    ? `<div class="row"><a class="btn" href="https://t.me/${ME.telegram}" target="_blank" rel="noopener">تواصل معي على تيليغرام</a></div><p class="muted small" style="margin-top:8px">اسم المستخدم: <span class="f">@${ME.telegram}</span></p>`
+    ? `<div class="row"><a class="btn" href="tg://resolve?domain=${ME.telegram}">تواصل معي على تيليغرام</a></div><p class="muted small" style="margin-top:8px">اسم المستخدم: <span class="f">@${ME.telegram}</span></p>`
     : `<p class="muted">طريقة التواصل ستُضاف هنا قريبًا.</p>`;
   app.innerHTML = `
     ${topbar()}
@@ -1828,6 +1842,7 @@ function renderAbout(){
 /* ---------- الاشتراك: خطة لحاق التراكمات + تواصل تيليغرام ---------- */
 const TG_USER = 'em11v';
 const TG_URL = 'https://t.me/' + TG_USER;
+const TG_APP = 'tg://resolve?domain=' + TG_USER;
 const SUB_MAX = {physics:9, chemistry:8, biology:5, math:5, english:8, islamic:5, arabic:15};
 const CH_MIN = 90; /* تقدير: 90 دقيقة لكل فصل (فهم + حل أسئلة) */
 let sub = store.get('sixth-sub', null);
@@ -1948,8 +1963,9 @@ function renderSubscribe(){
       <h2>تحدّث معي مباشرة</h2>
       <p class="muted">انسخ طلبك ثم افتح تيليغرام والصقه في المحادثة. أرد عليك وأرتب لك الخطة النهائية.</p>
       <textarea id="sbMsg" readonly rows="7" aria-label="نص الطلب">${esc(msg)}</textarea>
-      <div class="row"><button class="btn ghost" id="sbCopy" type="button">انسخ طلبي</button><a class="btn" id="sbTg" href="${TG_URL}" target="_blank" rel="noopener">افتح تيليغرام <bdi dir="ltr">@${TG_USER}</bdi></a></div>
+      <div class="row"><button class="btn ghost" id="sbCopy" type="button">انسخ طلبي</button><a class="btn" id="sbTg" href="${TG_APP}">افتح تيليغرام <bdi dir="ltr">@${TG_USER}</bdi></a></div>
       <p class="muted small" id="sbCopyMsg" role="status"></p>
+      <p class="muted small">لا يفتح تيليغرام؟ افتح التطبيق (وشغّل البروكسي إن لزم) وابحث عن <bdi dir="ltr">@${TG_USER}</bdi>، أو جرّب <a href="${TG_URL}" target="_blank" rel="noopener">الرابط البديل</a>.</p>
     </section>
     <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
   bindSubscribe();
@@ -2032,7 +2048,7 @@ function renderExternal(){
     <div class="gr-status" role="status"><b>قيد الإعداد</b><span>المعلومات الرسمية الخاصة بالخارجي، مثل التسجيل والمواعيد والشروط، تُضاف هنا حين تتوفر من مصدر رسمي.</span></div>
     <h2>ابدأ بهذا الترتيب</h2>
     <ol class="ex-steps">${steps.map(([t, d, h, l]) => `<li><div><b>${t}</b><span class="muted">${d}</span></div><a class="ex-go" href="${h}">${l} ←</a></li>`).join('')}</ol>
-    <div class="sb-phase"><b>تريد خطة خاصة بك؟</b><span>أرتّب لك جدولًا حسب ما تراكم عليك ووقتك، وأتابعك فيه على تيليغرام.</span><div class="row"><a class="btn" href="#subscribe">اطلب خطتك</a><a class="btn ghost" href="${TG_URL}" target="_blank" rel="noopener">تحدّث معي</a></div></div>
+    <div class="sb-phase"><b>تريد خطة خاصة بك؟</b><span>أرتّب لك جدولًا حسب ما تراكم عليك ووقتك، وأتابعك فيه على تيليغرام.</span><div class="row"><a class="btn" href="#subscribe">اطلب خطتك</a><a class="btn ghost" href="${TG_APP}">تحدّث معي</a></div></div>
     <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
 }
 
@@ -2070,13 +2086,18 @@ const TG_CHANNEL = ''; /* ضع رابط قناتك هنا مثل: 'https://t.me/
   const shell = document.querySelector('.shell');
   const g = document.createElement('div');
   g.className = 'gate'; g.dir = 'rtl'; g.lang = 'ar'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'gateT');
+  const deep = tgDeep(TG_CHANNEL), nm = tgName(TG_CHANNEL);
   g.innerHTML = `<div class="gate-card">
     <div class="gate-logo">${logoSvg()}</div>
     <h1 id="gateT">أهلًا بك في السادس <span class="ai">AI</span></h1>
     <p>للدخول إلى الموقع، اشترك أولًا في قناتنا على تيليغرام. فيها الجديد من الأسئلة والملخصات والتنبيهات.</p>
-    <a class="btn gate-sub" id="gateSub" href="${TG_CHANNEL}" target="_blank" rel="noopener">اشترك في القناة</a>
+    <a class="btn gate-sub" id="gateSub" href="${deep}">اشترك في القناة</a>
     <button class="btn ghost gate-go" id="gateGo" type="button" disabled>اشتركت، ادخل الموقع</button>
     <p class="muted small" id="gateHint" role="status">اضغط «اشترك في القناة» أولًا، ثم يُفتح زر الدخول.</p>
+    <details class="gate-help"><summary>لا يفتح تيليغرام؟</summary>
+      <p>شغّل البروكسي في تيليغرام أولًا، ثم ارجع واضغط الزر. أو افتح التطبيق مباشرة${nm ? ' وابحث عن <bdi dir="ltr">@' + nm + '</bdi>' : ''}.</p>
+      <p><a href="${TG_CHANNEL}" target="_blank" rel="noopener">رابط بديل للقناة</a>${nm ? ' · <button type="button" class="link-btn" id="gateCopy">انسخ اسم القناة</button>' : ''}</p>
+    </details>
   </div>`;
   document.body.appendChild(g);
   if(shell) shell.inert = true;
@@ -2084,7 +2105,13 @@ const TG_CHANNEL = ''; /* ضع رابط قناتك هنا مثل: 'https://t.me/
   const go = $('#gateGo'), hint = $('#gateHint');
   $('#gateSub').addEventListener('click', () => {
     hint.textContent = 'بعد أن تشترك في القناة، ارجع إلى هنا واضغط زر الدخول.';
-    setTimeout(() => { go.disabled = false; go.focus(); }, 4000);
+    setTimeout(() => { go.disabled = false; go.focus(); }, 5000);
+  });
+  const cp = $('#gateCopy');
+  if(cp) cp.addEventListener('click', () => {
+    const t = '@' + nm;
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => { cp.textContent = 'تم النسخ'; }, () => { cp.textContent = t; });
+    else cp.textContent = t;
   });
   go.addEventListener('click', () => {
     try{ localStorage.setItem('sixth-gate', 'ok'); }catch(_){}
