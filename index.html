@@ -529,6 +529,37 @@ html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 .pl-img-wrap img{display:block;width:100%;height:auto}
 .pl-img-wrap img:not([src]){display:none}
 .pl-img .btn{width:100%;min-height:50px;justify-content:center;text-align:center;text-decoration:none}
+
+.pl-no.ok{background:var(--good-bg);color:var(--good);box-shadow:none;border:1px solid var(--good)}
+.pl-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.pl-sum>div{display:flex;flex-direction:column;min-width:0}.pl-sum b{overflow-wrap:anywhere}
+.pl-edit{min-height:44px;padding:0 16px;flex:none}
+.pl-step.sumd{align-items:center;margin-bottom:10px}
+.pl-done:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.pl-view-btn{width:100%;min-height:48px;justify-content:center;margin-top:6px}
+.pl-view{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
+.pl-vnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pl-vnav .btn{min-width:48px;min-height:44px;justify-content:center}
+.pl-vl{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.pl-vd{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.pl-vd>b{flex:none;min-width:84px}
+.pl-vi{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.pl-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:999px;border:1px solid hsl(var(--h) 60% 55%);background:color-mix(in srgb,hsl(var(--h) 70% 50%) 16%,transparent);font-size:.88rem}
+.pl-pill button{font:inherit;border:0;background:transparent;color:var(--muted);width:32px;height:32px;border-radius:50%;cursor:pointer}
+.pl-img{padding-top:6px}
+
+.req{color:var(--bad);font-weight:800}
+.sb-err{color:var(--bad);font-size:.85rem}
+.sb-subj-card{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,hsl(var(--h) 70% 50%) 7%,rgba(255,255,255,.02))}
+.sb-sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sb-sh>div:nth-child(2){display:flex;flex-direction:column;flex:1;min-width:140px}
+.sb-sh small{color:var(--muted);font-size:.82rem}
+.sb-sa{display:flex;gap:4px}
+.sb-sa .link-btn{min-height:44px;padding:0 10px}
+.sb-sa .link-btn:disabled{opacity:.4}
+.sb-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sb-chips .chip{min-width:48px;min-height:48px;justify-content:center;font-variant-numeric:tabular-nums;font-weight:700}
+.sb-note-in{font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}
 </style>
 
 
@@ -1268,9 +1299,9 @@ function renderPlan(){
   app.innerHTML = `
     ${topbar()}
     <h1>الجدول والتقويم</h1>
-    <p class="lede">ثلاث خطوات بسيطة: اختر اليوم، ثم اختر موادك، ثم اضغط «تم». وفي الأسفل تظهر صورة جدولك لتحفظها أو تطبعها.</p>
+    <p class="lede">اختر اليوم فيُغلق التقويم، ثم اختر موادك فتُغلق القائمة، ثم اضغط «تم». وزر «اطلاع على جدولي» يعرض كل أيامك ومواد كل يوم مع صورة الجدول لتحفظها أو تطبعها.</p>
     <section class="planner" id="planner" aria-label="تقويم الدراسة"></section>`;
-  draft = {subs:{}, note:'', rep:0};
+  draft = {subs:{}, note:'', rep:0}; planStep = 1; planView = false;
   renderPlanner();
 }
 
@@ -1313,94 +1344,95 @@ function commitDraft(dt, dayName){
   draft = {subs:{}, note:'', rep:0};
 }
 
-function renderPlanner(focusSel){
+let planStep = 1, planView = false;
+function renderPlanner(focusSel, scrollCur){
   const box = $('#planner'); if(!box) return;
   const toast = planToast; planToast = '';
   const dt = keyToDate(selDate);
   const dayName = AR_DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + AR_MONTHS[dt.getMonth()];
   const d = plan.d[selDate] || {items:[], note:''};
-  const items = d.items.slice().sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99'));
+  const sortI = arr => arr.slice().sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99'));
+  const items = sortI(d.items);
   const total = d.items.reduce((a, i) => a + (+i.d || 0), 0);
   const chosen = Object.keys(draft.subs);
+  const sumRow = (no, label, val, step) => `<div class="pl-step sumd"><span class="pl-no ok" aria-hidden="true">✓</span><div class="pl-stbody pl-sum"><div><span class="muted small">${label}</span><b>${val}</b></div><button class="btn ghost pl-edit" type="button" data-step="${step}">تغيير</button></div></div>`;
 
+  /* الخطوة 1: التاريخ */
+  const s1 = planStep === 1
+    ? `<div class="pl-step cur"><span class="pl-no">1</span><div class="pl-stbody"><h3>اختر اليوم</h3><div class="cal">${calHtml()}</div></div></div>`
+    : (planStep > 1 ? sumRow(1, 'اليوم', dayName, 1) : '');
+
+  /* الخطوة 2: المواد */
   const chips = SUBJECTS.map(x => {
     const has = d.items.some(i => i.s === x.id), on = !!draft.subs[x.id];
     return `<button class="chip${on ? ' on' : ''}" type="button" data-s="${x.id}" aria-pressed="${on}" style="--h:${x.h}"${has ? ' disabled' : ''}>${has || on ? '✓' : '+'} ${x.name}</button>`;
   }).join('');
+  const exist = items.length ? `<p class="muted small">مواد هذا اليوم${total ? ' · ' + durText(total) : ''}:</p><ul class="pl-day">${items.map(it => { const x = subjById(it.s); return `<li style="--h:${x.h}"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b><span class="muted small">${itemLine(it) || 'غير محددة'}</span><button class="x" type="button" data-del="${it.id}" aria-label="حذف ${x.name} من هذا اليوم">✕</button></li>`; }).join('')}</ul>` : '';
+  const s2 = planStep === 2
+    ? `<div class="pl-step cur"><span class="pl-no">2</span><div class="pl-stbody"><h3>اختر موادك</h3>${exist}<p class="muted small">اضغط على المواد التي تريد قراءتها يوم ${dayName}:</p><div class="pl-add" role="group" aria-label="اختيار المواد">${chips}</div><button class="btn pl-done" type="button" data-next${chosen.length ? '' : ' disabled'}>${chosen.length ? 'التالي ←' : 'اختر مادة واحدة على الأقل'}</button></div></div>`
+    : (planStep === 3 ? sumRow(2, 'المواد', chosen.map(id => subjById(id).name).join('، '), 2) : '');
 
-  const exist = items.length ? `<ul class="pl-day">${items.map(it => { const x = subjById(it.s); return `<li style="--h:${x.h}" data-id="${it.id}"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b><span class="muted small">${itemLine(it) || 'غير محددة'}</span><button class="x" type="button" data-del aria-label="حذف ${x.name} من هذا اليوم">✕</button></li>`; }).join('')}</ul>` : '';
-
+  /* الخطوة 3: المدة + تم */
   const rows = chosen.map(id => {
     const x = subjById(id), v = draft.subs[id];
-    return `<div class="pl-row" style="--h:${x.h}" data-s="${id}">
-      <div class="pl-top"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b></div>
-      <div class="pl-fields">
-        <label>مدة القراءة<select data-f="d">${DUR_PICK.map(m => `<option value="${m}"${v.d === m ? ' selected' : ''}>${durText(m)}</option>`).join('')}</select></label>
-        <label>وقت البدء (اختياري)<input type="time" data-f="t" value="${esc(v.t)}"></label>
-      </div></div>`;
+    return `<div class="pl-row" style="--h:${x.h}" data-s="${id}"><div class="pl-top"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b></div>
+      <div class="pl-fields"><label>مدة القراءة<select data-f="d">${DUR_PICK.map(m => `<option value="${m}"${v.d === m ? ' selected' : ''}>${durText(m)}</option>`).join('')}</select></label>
+      <label>وقت البدء (اختياري)<input type="time" data-f="t" value="${esc(v.t)}"></label></div></div>`;
   }).join('');
-
-  const step3 = chosen.length ? `
-    <div class="pl-step"><span class="pl-no">3</span><div class="pl-stbody">
-      <h3>حدّد المدة ثم اضغط تم</h3>
-      <div class="pl-items">${rows}</div>
-      <div class="pl-opts">
-        <label>كرّر في نفس اليوم من الأسابيع التالية<select id="plRep"><option value="0"${draft.rep === 0 ? ' selected' : ''}>بدون تكرار</option><option value="4"${draft.rep === 4 ? ' selected' : ''}>4 أسابيع</option><option value="8"${draft.rep === 8 ? ' selected' : ''}>8 أسابيع</option></select></label>
-        <label>ملاحظة لهذا اليوم (اختياري)<input id="dayNote" type="text" maxlength="140" value="${esc(draft.note)}" placeholder="مثال: أراجع الأسئلة الوزارية بعد الدرس"></label>
-      </div>
-      <button class="btn pl-done" type="button" data-done>تم</button>
-    </div></div>` : '';
+  const s3 = planStep === 3 ? `<div class="pl-step cur"><span class="pl-no">3</span><div class="pl-stbody"><h3>حدّد المدة ثم اضغط تم</h3><div class="pl-items">${rows}</div>
+      <div class="pl-opts"><label>كرّر في نفس اليوم من الأسابيع التالية<select id="plRep"><option value="0"${draft.rep === 0 ? ' selected' : ''}>بدون تكرار</option><option value="4"${draft.rep === 4 ? ' selected' : ''}>4 أسابيع</option><option value="8"${draft.rep === 8 ? ' selected' : ''}>8 أسابيع</option></select></label>
+      <label>ملاحظة لهذا اليوم (اختياري)<input id="dayNote" type="text" maxlength="140" value="${esc(draft.note)}" placeholder="مثال: أراجع الأسئلة الوزارية بعد الدرس"></label></div>
+      <button class="btn pl-done" type="button" data-done>تم</button></div></div>` : '';
 
   const toastHtml = toast ? `<div class="pl-toast" id="plToast" role="status" tabindex="-1"><span aria-hidden="true">🎉</span><div><b>تم، هيا يا بطل!</b><span>${esc(toast)}</span></div></div>` : '';
+  const again = planStep === 0 ? `<button class="btn pl-done" type="button" data-step="1">＋ أضف يومًا آخر</button>` : '';
 
+  /* اطلاع: كل الأيام والمواد + صورة الجدول */
   const my = viewMonth.getMonth(), yy = viewMonth.getFullYear();
-  const monthHas = Object.keys(plan.d).some(k => { const t = keyToDate(k); return t.getFullYear() === yy && t.getMonth() === my && plan.d[k].items.length; });
-  const imgSec = monthHas ? `
-    <section class="pl-img" id="plImg" aria-label="صورة جدولك">
-      <h3>صورة جدولك لشهر ${AR_MONTHS[my]}</h3>
-      <p class="muted small">اضغط مطوّلًا على الصورة لحفظها في جهازك، أو اضغط «حفظ الصورة» ثم اطبعها.</p>
-      <div class="pl-img-wrap"><img id="plImgEl" alt="صورة جدول الدراسة" draggable="true"><span class="muted small" id="plImgWait">جارٍ تجهيز الصورة…</span></div>
-      <a class="btn" id="plSave" download="جدولي-السادس-AI.png" href="#" hidden>حفظ الصورة</a>
-    </section>` : `<p class="pl-empty">عندما تُضيف مواد لهذا الشهر، تظهر هنا صورة جدولك لتحفظها أو تطبعها.</p>`;
+  const mdays = Object.keys(plan.d).sort().filter(k => { const t = keyToDate(k); return t.getFullYear() === yy && t.getMonth() === my && plan.d[k].items.length; });
+  const monthHas = mdays.length > 0;
+  const vlist = mdays.map(k => { const t = keyToDate(k); return `<li class="pl-vd"><b>${AR_DAYS[t.getDay()]} ${t.getDate()}</b><div class="pl-vi">${sortI(plan.d[k].items).map(it => { const x = subjById(it.s); return `<span class="pl-pill" style="--h:${x.h}">${x.name}${itemLine(it) ? ' · ' + itemLine(it) : ''}<button type="button" data-vdel="${it.id}" data-vdate="${k}" aria-label="حذف ${x.name} يوم ${t.getDate()}">✕</button></span>`; }).join('')}</div></li>`; }).join('');
+  const viewP = planView ? `<section class="pl-view" id="plView" aria-label="جدولي">
+      <div class="pl-vnav"><button class="btn ghost" type="button" data-mv="-1" aria-label="الشهر السابق">›</button><b>${AR_MONTHS[my]} ${yy}</b><button class="btn ghost" type="button" data-mv="1" aria-label="الشهر التالي">‹</button></div>
+      ${monthHas ? `<ul class="pl-vl">${vlist}</ul>
+      <div class="pl-img" id="plImg"><h3>صورة جدولك</h3><p class="muted small">اضغط مطوّلًا على الصورة لحفظها في جهازك، أو اضغط «حفظ الصورة» ثم اطبعها.</p>
+        <div class="pl-img-wrap"><img id="plImgEl" alt="صورة جدول الدراسة" draggable="true"><span class="muted small" id="plImgWait">جارٍ تجهيز الصورة…</span></div>
+        <a class="btn" id="plSave" download="جدولي-السادس-AI.png" href="#" hidden>حفظ الصورة</a></div>`
+      : '<p class="pl-empty">لا توجد مواد في هذا الشهر بعد. تنقّل بين الأشهر بالأسهم أو أضف يومًا.</p>'}
+    </section>` : '';
+  const viewBtn = `<button class="btn ghost pl-view-btn" type="button" data-view aria-expanded="${planView}">${planView ? 'إخفاء جدولي' : 'اطلاع على جدولي'}</button>`;
 
-  box.innerHTML = `${toastHtml}
-    <div class="pl-step"><span class="pl-no">1</span><div class="pl-stbody"><h3>اختر اليوم</h3><div class="cal">${calHtml()}</div></div></div>
-    <div class="pl-step" id="plStep2"><span class="pl-no">2</span><div class="pl-stbody">
-      <h3>اختر موادك ليوم ${dayName}</h3>
-      ${items.length ? `<p class="muted small">المخطط لهذا اليوم${total ? ' · الوقت الكلي ' + durText(total) : ''}:</p>${exist}` : ''}
-      <p class="muted small">اضغط على المواد التي تريد قراءتها في هذا اليوم:</p>
-      <div class="pl-add" role="group" aria-label="اختيار المواد">${chips}</div>
-      ${chosen.length ? '' : '<p class="muted small">اختر مادة أو أكثر لتظهر خطوة المدة وزر «تم».</p>'}
-    </div></div>
-    ${step3}
-    ${imgSec}`;
+  box.innerHTML = `${toastHtml}${s1}${s2}${s3}${again}${viewBtn}${viewP}`;
   if(focusSel){ const el = box.querySelector(focusSel); if(el) el.focus({preventScroll: true}); }
-  if(monthHas) genPlanImage();
+  if(scrollCur){ const c = box.querySelector('.pl-step.cur') || box.querySelector('#plToast'); if(c) c.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'}); }
+  if(planView && monthHas) genPlanImage();
 
   box.onclick = e => {
     const t = e.target;
     const cell = t.closest('[data-date]'), mv = t.closest('[data-mv]'), tod = t.closest('[data-today]');
-    const chip = t.closest('.chip'), del = t.closest('[data-del]'), done = t.closest('[data-done]');
-    if(cell){
-      selDate = cell.dataset.date; draft = {subs:{}, note:'', rep:0}; renderPlanner();
-      const s2 = $('#plStep2'); if(s2) s2.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'});
-    }
+    const chip = t.closest('.chip'), del = t.closest('[data-del]'), vdel = t.closest('[data-vdel]');
+    const done = t.closest('[data-done]'), nxt = t.closest('[data-next]'), stp = t.closest('[data-step]'), vw = t.closest('[data-view]');
+    if(cell){ selDate = cell.dataset.date; draft = {subs:{}, note:'', rep:0}; planStep = 2; renderPlanner(null, true); }
     else if(mv){ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + (+mv.dataset.mv), 1); renderPlanner('[data-mv="' + mv.dataset.mv + '"]'); }
-    else if(tod){ selDate = dkey(new Date()); viewMonth = new Date(); viewMonth.setDate(1); draft = {subs:{}, note:'', rep:0}; renderPlanner('.cd-cell.sel'); }
+    else if(tod){ selDate = dkey(new Date()); viewMonth = new Date(); viewMonth.setDate(1); draft = {subs:{}, note:'', rep:0}; planStep = 2; renderPlanner(null, true); }
+    else if(vw){ planView = !planView; renderPlanner('[data-view]', planView); }
+    else if(stp){ planStep = +stp.dataset.step; renderPlanner(null, true); }
+    else if(nxt){ if(chosen.length){ planStep = 3; renderPlanner(null, true); } }
     else if(chip && !chip.disabled){
       const id = chip.dataset.s;
       if(draft.subs[id]) delete draft.subs[id]; else draft.subs[id] = {t:'', d:60};
       renderPlanner('.chip[data-s="' + id + '"]');
     } else if(del){
-      const li = del.closest('li'), dd = dayOf(selDate);
-      dd.items = dd.items.filter(i => i.id !== li.dataset.id);
+      const dd = dayOf(selDate); dd.items = dd.items.filter(i => i.id !== del.dataset.del);
       savePlan(); renderPlanner('.pl-add .chip:not(:disabled)');
+    } else if(vdel){
+      const dd = plan.d[vdel.dataset.vdate]; if(dd){ dd.items = dd.items.filter(i => i.id !== vdel.dataset.vdel); }
+      savePlan(); renderPlanner('[data-view]');
     } else if(done){
-      commitDraft(dt, dayName); renderPlanner('#plToast');
-      const tt = $('#plToast'); if(tt) tt.scrollIntoView({block: 'center'});
+      commitDraft(dt, dayName); planStep = 0; planView = true; renderPlanner('#plToast', true);
     }
   };
-  box.oninput = e => { const t = e.target; if(t.id === 'dayNote') draft.note = t.value; };
+  box.oninput = e => { if(e.target.id === 'dayNote') draft.note = e.target.value; };
   box.onchange = e => {
     const t = e.target;
     if(t.id === 'plRep'){ draft.rep = +t.value; return; }
@@ -2003,6 +2035,16 @@ sub.name = typeof sub.name === 'string' ? sub.name : '';
 sub.hours = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6].includes(+sub.hours) ? +sub.hours : 2;
 sub.rest = [-1, 5, 6].includes(+sub.rest) ? +sub.rest : 5;
 sub.back = sub.back && typeof sub.back === 'object' ? sub.back : {};
+sub.ch = sub.ch && typeof sub.ch === 'object' ? sub.ch : {};
+sub.notes = sub.notes && typeof sub.notes === 'object' ? sub.notes : {};
+/* ترحيل النسخة القديمة (عدد فقط) إلى قائمة فصول محددة */
+SUBJECTS.forEach(x => {
+  const mx = SUB_MAX[x.id] || 10;
+  if(!Array.isArray(sub.ch[x.id])) sub.ch[x.id] = Array.from({length: Math.min(mx, +sub.back[x.id] || 0)}, (_, i) => i + 1);
+  sub.ch[x.id] = [...new Set(sub.ch[x.id].map(Number).filter(n => n >= 1 && n <= mx))].sort((a, b) => a - b);
+  sub.back[x.id] = sub.ch[x.id].length;
+});
+const unitOf = id => id === 'arabic' ? 'الدرس' : 'الفصل';
 const saveSub = () => store.set('sixth-sub', sub);
 const fmtDay = d => AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
 const hoursText = h => durText(Math.round(h * 60));
@@ -2027,7 +2069,7 @@ function buildSubPlan(){
   const done = {}; ids.forEach(id => done[id] = 0);
   const queue = [];
   while(queue.length < total){
-    ids.forEach(id => { if(left[id] > 0){ left[id]--; done[id]++; queue.push({s: id, k: done[id], of: +sub.back[id]}); } });
+    ids.forEach(id => { if(left[id] > 0){ left[id]--; queue.push({s: id, k: sub.ch[id][done[id]], of: +sub.back[id]}); done[id]++; } });
   }
   const unitsDay = Math.round(sub.hours * 2); /* وحدة = 30 دقيقة */
   const rows = [];
@@ -2059,12 +2101,12 @@ function buildSubPlan(){
 function subMessage(p){
   const L = [];
   L.push('السلام عليكم، أريد الاشتراك في خطة لحاق التراكمات (السادس AI).');
-  if(sub.name) L.push('الاسم: ' + sub.name);
+  L.push('الاسم: ' + (sub.name.trim() || '—'));
   L.push('موعد الامتحان: ' + (examDate ? fmtDay(keyToDate(examDate)) : 'غير محدد'));
   L.push('ساعات الدراسة يوميًا: ' + hoursText(sub.hours));
   L.push('يوم الراحة: ' + (sub.rest === -1 ? 'لا يوجد' : AR_DAYS[sub.rest]));
-  const b = SUBJECTS.filter(x => (+sub.back[x.id] || 0) > 0).map(x => x.name + ': ' + sub.back[x.id] + (x.id === 'arabic' ? ' درس' : ' فصل'));
-  L.push('التراكمات: ' + (b.length ? b.join('، ') : 'لم أحدد بعد'));
+  const b = SUBJECTS.filter(x => sub.ch[x.id].length).map(x => '- ' + x.name + ': ' + (sub.ch[x.id].length === (SUB_MAX[x.id] || 10) ? 'كل ' + (x.id === 'arabic' ? 'الدروس' : 'الفصول') + ' (' + sub.ch[x.id].length + ')' : unitOf(x.id) + ' ' + sub.ch[x.id].join('، ')) + (sub.notes[x.id] && sub.notes[x.id].trim() ? ' | ملاحظة: ' + sub.notes[x.id].trim() : ''));
+  L.push('التراكمات بالتحديد:' + (b.length ? '\n' + b.join('\n') : ' لم أحدد بعد'));
   if(p && !p.err){
     L.push('تقدير الموقع: ' + p.needDays + ' يوم دراسة' + (p.tight ? ' (الوقت ضيق)' : '') + '.');
   }
@@ -2075,20 +2117,24 @@ function subMessage(p){
 function renderSubscribe(){
   const p = buildSubPlan();
   const rowsSubj = SUBJECTS.map(x => {
-    const mx = SUB_MAX[x.id] || 10, v = Math.min(mx, +sub.back[x.id] || 0);
-    const unit = x.id === 'arabic' ? 'درس' : 'فصل';
-    return `<div class="sb-row" style="--h:${x.h}"><span class="glyph tint sm">${x.glyph}</span><label for="bk-${x.id}"><b>${x.name}</b><small>كم ${unit} متراكم عليك؟ (من ${mx})</small></label>
-      <div class="sb-step"><button type="button" data-bk="${x.id}" data-d="-1" aria-label="إنقاص ${x.name}">−</button><output id="bk-${x.id}" aria-live="polite">${v}</output><button type="button" data-bk="${x.id}" data-d="1" aria-label="زيادة ${x.name}">+</button></div></div>`;
+    const mx = SUB_MAX[x.id] || 10, sel = sub.ch[x.id], u = unitOf(x.id);
+    const chips = Array.from({length: mx}, (_, i) => i + 1).map(n => `<button type="button" class="chip${sel.includes(n) ? ' on' : ''}" id="ch-${x.id}-${n}" data-ch="${x.id}" data-n="${n}" aria-pressed="${sel.includes(n)}" style="--h:${x.h}">${n}</button>`).join('');
+    return `<div class="sb-subj-card" style="--h:${x.h}">
+      <div class="sb-sh"><span class="glyph tint sm">${x.glyph}</span><div><b>${x.name}</b><small>${sel.length ? 'متراكم عليك: ' + u + ' ' + sel.join('، ') : 'اضغط أرقام ' + (x.id === 'arabic' ? 'الدروس' : 'الفصول') + ' التي لم تدرسها'}</small></div>
+        <div class="sb-sa"><button type="button" class="link-btn" data-all="${x.id}">الكل</button><button type="button" class="link-btn" data-none="${x.id}"${sel.length ? '' : ' disabled'}>مسح</button></div></div>
+      <div class="sb-chips" role="group" aria-label="${x.name}: ${u === 'الدرس' ? 'الدروس' : 'الفصول'} المتراكمة">${chips}</div>
+      ${sel.length ? `<input class="sb-note-in" type="text" id="nt-${x.id}" data-note="${x.id}" maxlength="120" value="${esc(sub.notes[x.id] || '')}" placeholder="ملاحظة اختيارية عن ${x.name} (مثال: أحتاج حل الأسئلة فقط)" aria-label="ملاحظة عن ${x.name}">` : ''}
+    </div>`;
   }).join('');
   let result = '';
   if(p.err === 'noexam') result = `<div class="sb-note">حدّد موعد الامتحان أعلاه لتظهر الخطة.</div>`;
-  else if(p.err === 'nobacklog') result = `<div class="sb-note">اضغط + بجانب كل مادة متراكمة عليك لتظهر الخطة.</div>`;
+  else if(p.err === 'nobacklog') result = `<div class="sb-note">اضغط أرقام الفصول المتراكمة في كل مادة لتظهر الخطة.</div>`;
   else {
     const shown = p.rows.slice(0, 10), rest = p.rows.slice(10);
-    const rowHtml = r => `<li${r.over ? ' class="over"' : ''}><b>${r.date ? fmtDay(r.date) : 'بعد انتهاء الأيام المتاحة'}</b><span>${r.parts.map(q => { const x = subjById(q.s); return `${x.name} (${q.k}/${q.of}) · ${durText(q.u * 30)}`; }).join(' + ')}</span></li>`;
+    const rowHtml = r => `<li${r.over ? ' class="over"' : ''}><b>${r.date ? fmtDay(r.date) : 'بعد انتهاء الأيام المتاحة'}</b><span>${r.parts.map(q => { const x = subjById(q.s); return `${x.name} (${unitOf(q.s)} ${q.k}) · ${durText(q.u * 30)}`; }).join(' + ')}</span></li>`;
     result = `
       <div class="sb-sum">
-        <div><b>${p.total}</b><span>فصل متراكم</span></div>
+        <div><b>${p.total}</b><span>فصل/درس متراكم</span></div>
         <div><b>${p.needDays}</b><span>يوم دراسة للحاق</span></div>
         <div><b>${p.days}</b><span>يوم متاح قبل الامتحان</span></div>
       </div>
@@ -2099,15 +2145,16 @@ function renderSubscribe(){
   app.innerHTML = `
     ${topbar()}
     <h1>الاشتراك</h1>
-    <p class="lede">اكتب ما تراكم عليك وكم ساعة تدرس، ثم تحدّث معي مباشرة على تيليغرام. أرتّب لك جدولًا خاصًا لإنجاز التراكمات وأتابعك فيه.</p>
+    <p class="lede">اكتب اسمك، وحدّد بدقة الفصول التي تراكمت عليك وكم ساعة تدرس، ثم تحدّث معي مباشرة على تيليغرام. أرتّب لك جدولًا خاصًا لإنجاز التراكمات وأتابعك فيه.</p>
     <section class="card sb-form">
       <div class="sb-top">
-        <label>اسمك (اختياري)<input type="text" id="sbName" maxlength="40" value="${esc(sub.name)}" autocomplete="off"></label>
+        <label><span>اسمك (مطلوب) <span class="req" aria-hidden="true">*</span></span><input type="text" id="sbName" maxlength="40" value="${esc(sub.name)}" autocomplete="name" required aria-required="true" aria-describedby="sbNameErr" placeholder="الاسم الثلاثي أو الاسم الذي أناديك به"><small class="sb-err" id="sbNameErr" role="alert" hidden>اكتب اسمك أولًا حتى أعرف من أخاطب.</small></label>
         <label>موعد الامتحان<input type="date" id="sbExam" value="${esc(examDate)}"></label>
         <label>ساعات الدراسة يوميًا<select id="sbHours">${[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6].map(h => `<option value="${h}"${sub.hours === h ? ' selected' : ''}>${hoursText(h)}</option>`).join('')}</select></label>
         <label>يوم الراحة<select id="sbRest"><option value="5"${sub.rest === 5 ? ' selected' : ''}>الجمعة</option><option value="6"${sub.rest === 6 ? ' selected' : ''}>السبت</option><option value="-1"${sub.rest === -1 ? ' selected' : ''}>بدون راحة</option></select></label>
       </div>
-      <h2>ما الذي تراكم عليك؟</h2>
+      <h2>حدّد ما تراكم عليك بدقة</h2>
+      <p class="muted small">لكل مادة اضغط أرقام الفصول التي لم تدرسها فقط، مثل الفصل الأول والثالث. الأرقام حسب ترتيب الكتاب المدرسي.</p>
       <div class="sb-subj">${rowsSubj}</div>
     </section>
     <section id="sbResult" aria-live="polite">${result}</section>
@@ -2132,17 +2179,28 @@ function subRefresh(){
   if(keepFocus){ const el = document.getElementById(keepFocus); if(el && el.focus) el.focus({preventScroll: true}); }
 }
 function bindSubscribe(){
-  $('#sbName').oninput = e => { sub.name = e.target.value.slice(0, 40); saveSub(); $('#sbMsg').value = subMessage(buildSubPlan()); };
+  $('#sbName').oninput = e => { sub.name = e.target.value.slice(0, 40); saveSub(); if(sub.name.trim()){ $('#sbNameErr').hidden = true; e.target.setAttribute('aria-invalid', 'false'); } $('#sbMsg').value = subMessage(buildSubPlan()); };
   $('#sbExam').onchange = e => { examDate = e.target.value; store.set('sixth-examdate', examDate); subRefresh(); };
   $('#sbHours').onchange = e => { sub.hours = +e.target.value; saveSub(); subRefresh(); };
   $('#sbRest').onchange = e => { sub.rest = +e.target.value; saveSub(); subRefresh(); };
-  app.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => {
-    const id = b.dataset.bk, mx = SUB_MAX[id] || 10;
-    sub.back[id] = Math.max(0, Math.min(mx, (+sub.back[id] || 0) + (+b.dataset.d)));
-    saveSub(); subRefresh();
-    const nb = app.querySelector(`[data-bk="${id}"][data-d="${b.dataset.d}"]`); if(nb) nb.focus({preventScroll: true});
+  const reFocus = id => { saveSub(); subRefresh(); const el = document.getElementById(id); if(el) el.focus({preventScroll: true}); };
+  app.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
+    const id = b.dataset.ch, n = +b.dataset.n, a = sub.ch[id];
+    sub.ch[id] = a.includes(n) ? a.filter(v => v !== n) : [...a, n].sort((x, y) => x - y);
+    sub.back[id] = sub.ch[id].length; reFocus('ch-' + id + '-' + n);
   });
+  app.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const id = b.dataset.all; sub.ch[id] = Array.from({length: SUB_MAX[id] || 10}, (_, i) => i + 1); sub.back[id] = sub.ch[id].length; reFocus('ch-' + id + '-1'); });
+  app.querySelectorAll('[data-none]').forEach(b => b.onclick = () => { const id = b.dataset.none; sub.ch[id] = []; sub.back[id] = 0; sub.notes[id] = ''; saveSub(); subRefresh(); });
+  app.querySelectorAll('[data-note]').forEach(i => i.oninput = () => { sub.notes[i.dataset.note] = i.value.slice(0, 120); saveSub(); $('#sbMsg').value = subMessage(buildSubPlan()); });
+  const needName = () => {
+    const ok = !!sub.name.trim(), err = $('#sbNameErr'), inp = $('#sbName');
+    err.hidden = ok; inp.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    if(!ok){ inp.focus(); inp.scrollIntoView({block: 'center', behavior: 'smooth'}); }
+    return ok;
+  };
+  $('#sbTg').onclick = e => { if(!needName()) e.preventDefault(); };
   $('#sbCopy').onclick = () => {
+    if(!needName()) return;
     const ta = $('#sbMsg'), m = $('#sbCopyMsg');
     const manual = () => { ta.focus(); ta.select(); m.textContent = 'حدّد النص وانسخه يدويًا ثم الصقه في تيليغرام.'; };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => { m.textContent = 'تم النسخ. افتح تيليغرام والصق الرسالة.'; }, manual);
