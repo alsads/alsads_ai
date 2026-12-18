@@ -509,6 +509,26 @@ html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 .gate-help p{margin:6px 0}
 .gate-help a,.link-btn{color:var(--accent)}
 .link-btn{font:inherit;background:none;border:0;padding:0 4px;text-decoration:underline;cursor:pointer;min-height:44px}
+
+/* الجدول: خطوات + صورة */
+.pl-step{display:flex;gap:12px;align-items:flex-start;margin:0 0 18px}
+.pl-no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#04141a;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 0 0 4px var(--accent-soft)}
+.pl-stbody{flex:1;min-width:0}
+.pl-stbody>h3{margin:4px 0 10px;font-size:1.08rem}
+.chip.on{background:color-mix(in srgb,hsl(var(--h) 70% 50%) 34%,transparent);border-width:2px}
+.pl-day{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:8px}
+.pl-day li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,hsl(var(--h) 70% 50%) 9%,rgba(7,17,33,.5));min-width:0}
+.pl-day li{flex-wrap:wrap}.pl-day li b{flex:1 1 auto;min-width:0}.pl-day li .muted{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}.pl-day li .x{margin-inline-start:auto}
+.pl-opts{display:grid;gap:10px;margin-top:12px}
+.pl-done{width:100%;min-height:54px;margin-top:14px;font-size:1.15rem;font-weight:800;justify-content:center;box-shadow:0 10px 28px rgba(101,229,210,.28)}
+.pl-toast{display:flex;gap:12px;align-items:center;padding:14px;margin-bottom:16px;border:1px solid var(--good);border-radius:14px;background:var(--good-bg);outline:none}
+.pl-toast>div{display:flex;flex-direction:column;gap:2px;min-width:0}.pl-toast span:not([aria-hidden]){color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.pl-toast>span[aria-hidden]{font-size:2rem;line-height:1;animation:gPop .6s cubic-bezier(.2,1.6,.4,1) both}
+.pl-img{margin-top:8px;padding-top:16px;border-top:1px solid var(--line)}
+.pl-img-wrap{margin:10px 0 12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(7,17,33,.5);min-height:120px;display:grid;place-items:center}
+.pl-img-wrap img{display:block;width:100%;height:auto}
+.pl-img-wrap img:not([src]){display:none}
+.pl-img .btn{width:100%;min-height:50px;justify-content:center;text-align:center;text-decoration:none}
 </style>
 
 
@@ -1237,12 +1257,20 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 let selDate = dkey(new Date());
 let viewMonth = new Date(); viewMonth.setDate(1);
 
+/* ---- الجدول: ثلاث خطوات (اليوم، المواد، تم) + صورة الجدول ---- */
+let draft = {subs:{}, note:'', rep:0};
+let planToast = '';
+const DUR_PICK = [30, 45, 60, 90, 120, 150, 180];
+const fmtTime = t => { if(!t) return ''; const p = String(t).split(':').map(Number); if(isNaN(p[0])) return ''; const h = p[0], hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + pad2(p[1] || 0) + ' ' + (h >= 12 ? 'م' : 'ص'); };
+const itemLine = it => [it.d ? durText(+it.d) : '', fmtTime(it.t)].filter(Boolean).join(' · ');
+
 function renderPlan(){
   app.innerHTML = `
     ${topbar()}
     <h1>الجدول والتقويم</h1>
-    <p class="lede">خطّط لشهر أو شهرين: اختر اليوم من التقويم، ثم اضغط على المواد التي تريد قراءتها فيه، وحدّد وقت كل مادة واكتب ملاحظاتك. يُحفظ كل شيء تلقائيًا على هذا الجهاز.</p>
+    <p class="lede">ثلاث خطوات بسيطة: اختر اليوم، ثم اختر موادك، ثم اضغط «تم». وفي الأسفل تظهر صورة جدولك لتحفظها أو تطبعها.</p>
     <section class="planner" id="planner" aria-label="تقويم الدراسة"></section>`;
+  draft = {subs:{}, note:'', rep:0};
   renderPlanner();
 }
 
@@ -1267,85 +1295,209 @@ function calHtml(){
     <div class="cal-grid">${cells}</div>`;
 }
 
+function commitDraft(dt, dayName){
+  const ids = Object.keys(draft.subs); if(!ids.length) return;
+  const apply = k => {
+    const dd = dayOf(k);
+    ids.forEach(s => {
+      const v = draft.subs[s], ex = dd.items.find(i => i.s === s);
+      if(ex){ ex.d = v.d; ex.t = v.t; } else dd.items.push({id: newId(), s, t: v.t, d: v.d, n: ''});
+    });
+  };
+  apply(selDate);
+  const weeks = +draft.rep || 0;
+  for(let w = 1; w <= weeks; w++) apply(dkey(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 7 * w)));
+  if(draft.note.trim()) dayOf(selDate).note = draft.note.trim();
+  savePlan();
+  planToast = 'تم! أُضيف إلى ' + dayName + ': ' + ids.map(s => subjById(s).name).join('، ') + (weeks ? ' (ومثلها في نفس اليوم لمدة ' + weeks + ' أسابيع)' : '');
+  draft = {subs:{}, note:'', rep:0};
+}
+
 function renderPlanner(focusSel){
   const box = $('#planner'); if(!box) return;
+  const toast = planToast; planToast = '';
   const dt = keyToDate(selDate);
   const dayName = AR_DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + AR_MONTHS[dt.getMonth()];
   const d = plan.d[selDate] || {items:[], note:''};
   const items = d.items.slice().sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99'));
   const total = d.items.reduce((a, i) => a + (+i.d || 0), 0);
+  const chosen = Object.keys(draft.subs);
 
   const chips = SUBJECTS.map(x => {
-    const on = d.items.some(i => i.s === x.id);
-    return `<button class="chip" type="button" data-s="${x.id}" style="--h:${x.h}"${on ? ' disabled' : ''}>${on ? '✓' : '+'} ${x.name}</button>`;
+    const has = d.items.some(i => i.s === x.id), on = !!draft.subs[x.id];
+    return `<button class="chip${on ? ' on' : ''}" type="button" data-s="${x.id}" aria-pressed="${on}" style="--h:${x.h}"${has ? ' disabled' : ''}>${has || on ? '✓' : '+'} ${x.name}</button>`;
   }).join('');
 
-  const rows = items.map(it => {
-    const x = subjById(it.s);
-    return `<div class="pl-row" style="--h:${x.h}" data-id="${it.id}">
-      <div class="pl-top"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b>
-        <button class="x" type="button" data-del aria-label="حذف ${x.name} من هذا اليوم">✕</button></div>
+  const exist = items.length ? `<ul class="pl-day">${items.map(it => { const x = subjById(it.s); return `<li style="--h:${x.h}" data-id="${it.id}"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b><span class="muted small">${itemLine(it) || 'غير محددة'}</span><button class="x" type="button" data-del aria-label="حذف ${x.name} من هذا اليوم">✕</button></li>`; }).join('')}</ul>` : '';
+
+  const rows = chosen.map(id => {
+    const x = subjById(id), v = draft.subs[id];
+    return `<div class="pl-row" style="--h:${x.h}" data-s="${id}">
+      <div class="pl-top"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b></div>
       <div class="pl-fields">
-        <label>وقت البدء<input type="time" data-f="t" value="${esc(it.t)}"></label>
-        <label>مدة القراءة<select data-f="d">${DURS.map(v => `<option value="${v}"${(+it.d || 0) === v ? ' selected' : ''}>${v ? durText(v) : 'غير محددة'}</option>`).join('')}</select></label>
-      </div>
-      <input type="text" data-f="n" maxlength="140" placeholder="ملاحظة لهذه المادة (اختياري)" aria-label="ملاحظة ${x.name}" value="${esc(it.n)}">
-    </div>`;
+        <label>مدة القراءة<select data-f="d">${DUR_PICK.map(m => `<option value="${m}"${v.d === m ? ' selected' : ''}>${durText(m)}</option>`).join('')}</select></label>
+        <label>وقت البدء (اختياري)<input type="time" data-f="t" value="${esc(v.t)}"></label>
+      </div></div>`;
   }).join('');
 
-  box.innerHTML = `<div class="cal">${calHtml()}</div>
-    <div class="pl-head"><h3>${dayName}</h3><span class="muted small">${d.items.length ? subjCount(d.items.length) + (total ? ' · الوقت الكلي ' + durText(total) : '') : 'لم تضف مواد بعد'}</span></div>
-    <p class="muted small">اضغط على مادة لإضافتها إلى هذا اليوم:</p>
-    <div class="pl-add" role="group" aria-label="إضافة مادة">${chips}</div>
-    ${rows ? `<div class="pl-items">${rows}</div>` : `<p class="pl-empty">لا توجد مواد في هذا اليوم. اضغط على اسم مادة من الأعلى لإضافتها، ثم حدّد وقتها.</p>`}
-    <label class="pl-note-l">ملاحظات اليوم<textarea id="dayNote" rows="2" maxlength="400" placeholder="مثال: أراجع الأسئلة الوزارية بعد الدرس">${esc(d.note)}</textarea></label>
-    <div class="pl-rep" role="group" aria-label="تكرار اليوم">
-      <span class="muted small">كرّر مواد هذا اليوم في نفس اليوم من الأسابيع التالية (لا يحذف شيئًا):</span>
-      <button class="btn ghost" type="button" data-rep="4"${d.items.length ? '' : ' disabled'}>4 أسابيع</button>
-      <button class="btn ghost" type="button" data-rep="8"${d.items.length ? '' : ' disabled'}>8 أسابيع</button>
-    </div>`;
-  if(focusSel){ const el = box.querySelector(focusSel); if(el) el.focus(); }
+  const step3 = chosen.length ? `
+    <div class="pl-step"><span class="pl-no">3</span><div class="pl-stbody">
+      <h3>حدّد المدة ثم اضغط تم</h3>
+      <div class="pl-items">${rows}</div>
+      <div class="pl-opts">
+        <label>كرّر في نفس اليوم من الأسابيع التالية<select id="plRep"><option value="0"${draft.rep === 0 ? ' selected' : ''}>بدون تكرار</option><option value="4"${draft.rep === 4 ? ' selected' : ''}>4 أسابيع</option><option value="8"${draft.rep === 8 ? ' selected' : ''}>8 أسابيع</option></select></label>
+        <label>ملاحظة لهذا اليوم (اختياري)<input id="dayNote" type="text" maxlength="140" value="${esc(draft.note)}" placeholder="مثال: أراجع الأسئلة الوزارية بعد الدرس"></label>
+      </div>
+      <button class="btn pl-done" type="button" data-done>تم</button>
+    </div></div>` : '';
 
-  const rowItem = el => { const r = el.closest('.pl-row'); return r && dayOf(selDate).items.find(i => i.id === r.dataset.id); };
+  const toastHtml = toast ? `<div class="pl-toast" id="plToast" role="status" tabindex="-1"><span aria-hidden="true">🎉</span><div><b>تم، هيا يا بطل!</b><span>${esc(toast)}</span></div></div>` : '';
+
+  const my = viewMonth.getMonth(), yy = viewMonth.getFullYear();
+  const monthHas = Object.keys(plan.d).some(k => { const t = keyToDate(k); return t.getFullYear() === yy && t.getMonth() === my && plan.d[k].items.length; });
+  const imgSec = monthHas ? `
+    <section class="pl-img" id="plImg" aria-label="صورة جدولك">
+      <h3>صورة جدولك لشهر ${AR_MONTHS[my]}</h3>
+      <p class="muted small">اضغط مطوّلًا على الصورة لحفظها في جهازك، أو اضغط «حفظ الصورة» ثم اطبعها.</p>
+      <div class="pl-img-wrap"><img id="plImgEl" alt="صورة جدول الدراسة" draggable="true"><span class="muted small" id="plImgWait">جارٍ تجهيز الصورة…</span></div>
+      <a class="btn" id="plSave" download="جدولي-السادس-AI.png" href="#" hidden>حفظ الصورة</a>
+    </section>` : `<p class="pl-empty">عندما تُضيف مواد لهذا الشهر، تظهر هنا صورة جدولك لتحفظها أو تطبعها.</p>`;
+
+  box.innerHTML = `${toastHtml}
+    <div class="pl-step"><span class="pl-no">1</span><div class="pl-stbody"><h3>اختر اليوم</h3><div class="cal">${calHtml()}</div></div></div>
+    <div class="pl-step" id="plStep2"><span class="pl-no">2</span><div class="pl-stbody">
+      <h3>اختر موادك ليوم ${dayName}</h3>
+      ${items.length ? `<p class="muted small">المخطط لهذا اليوم${total ? ' · الوقت الكلي ' + durText(total) : ''}:</p>${exist}` : ''}
+      <p class="muted small">اضغط على المواد التي تريد قراءتها في هذا اليوم:</p>
+      <div class="pl-add" role="group" aria-label="اختيار المواد">${chips}</div>
+      ${chosen.length ? '' : '<p class="muted small">اختر مادة أو أكثر لتظهر خطوة المدة وزر «تم».</p>'}
+    </div></div>
+    ${step3}
+    ${imgSec}`;
+  if(focusSel){ const el = box.querySelector(focusSel); if(el) el.focus({preventScroll: true}); }
+  if(monthHas) genPlanImage();
+
   box.onclick = e => {
     const t = e.target;
     const cell = t.closest('[data-date]'), mv = t.closest('[data-mv]'), tod = t.closest('[data-today]');
-    const chip = t.closest('.chip'), del = t.closest('[data-del]'), rep = t.closest('[data-rep]');
-    if(cell){ selDate = cell.dataset.date; renderPlanner('.cd-cell.sel'); }
+    const chip = t.closest('.chip'), del = t.closest('[data-del]'), done = t.closest('[data-done]');
+    if(cell){
+      selDate = cell.dataset.date; draft = {subs:{}, note:'', rep:0}; renderPlanner();
+      const s2 = $('#plStep2'); if(s2) s2.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+    }
     else if(mv){ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + (+mv.dataset.mv), 1); renderPlanner('[data-mv="' + mv.dataset.mv + '"]'); }
-    else if(tod){ selDate = dkey(new Date()); viewMonth = new Date(); viewMonth.setDate(1); renderPlanner('.cd-cell.sel'); }
+    else if(tod){ selDate = dkey(new Date()); viewMonth = new Date(); viewMonth.setDate(1); draft = {subs:{}, note:'', rep:0}; renderPlanner('.cd-cell.sel'); }
     else if(chip && !chip.disabled){
-      const dd = dayOf(selDate);
-      if(!dd.items.some(i => i.s === chip.dataset.s)){
-        const id = newId();
-        dd.items.push({id, s:chip.dataset.s, t:'', d:0, n:''});
-        savePlan(); renderPlanner('[data-id="' + id + '"] input[type="time"]');
-      }
+      const id = chip.dataset.s;
+      if(draft.subs[id]) delete draft.subs[id]; else draft.subs[id] = {t:'', d:60};
+      renderPlanner('.chip[data-s="' + id + '"]');
     } else if(del){
-      const dd = dayOf(selDate), id = del.closest('.pl-row').dataset.id;
-      dd.items = dd.items.filter(i => i.id !== id);
+      const li = del.closest('li'), dd = dayOf(selDate);
+      dd.items = dd.items.filter(i => i.id !== li.dataset.id);
       savePlan(); renderPlanner('.pl-add .chip:not(:disabled)');
-    } else if(rep && !rep.disabled){
-      const src = dayOf(selDate), n = +rep.dataset.rep;
-      for(let w = 1; w <= n; w++){
-        const nd = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 7 * w), dd = dayOf(dkey(nd));
-        src.items.forEach(it => { if(!dd.items.some(i => i.s === it.s)) dd.items.push({id:newId(), s:it.s, t:it.t, d:it.d, n:it.n}); });
-        if(!dd.note && src.note) dd.note = src.note;
-      }
-      savePlan(); renderPlanner('[data-rep="' + n + '"]');
+    } else if(done){
+      commitDraft(dt, dayName); renderPlanner('#plToast');
+      const tt = $('#plToast'); if(tt) tt.scrollIntoView({block: 'center'});
     }
   };
-  box.oninput = e => {
-    const t = e.target;
-    if(t.id === 'dayNote'){ dayOf(selDate).note = t.value; savePlan(); }
-    else if(t.dataset.f === 'n'){ const it = rowItem(t); if(it){ it.n = t.value; savePlan(); } }
-  };
+  box.oninput = e => { const t = e.target; if(t.id === 'dayNote') draft.note = t.value; };
   box.onchange = e => {
-    const t = e.target, f = t.dataset.f, it = rowItem(t);
-    if(!it) return;
-    if(f === 't'){ it.t = t.value; savePlan(); }
-    else if(f === 'd'){ it.d = +t.value; savePlan(); renderPlanner(); }
+    const t = e.target;
+    if(t.id === 'plRep'){ draft.rep = +t.value; return; }
+    const row = t.closest('.pl-row'), f = t.dataset.f;
+    if(row && f && draft.subs[row.dataset.s]) draft.subs[row.dataset.s][f] = f === 'd' ? +t.value : t.value;
   };
+}
+
+/* ---- صورة الجدول (Canvas) ---- */
+let planImgKey = '', planImgUrl = '';
+async function genPlanImage(){
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const rows = [];
+  Object.keys(plan.d).sort().forEach(k => {
+    const t = keyToDate(k), dd = plan.d[k];
+    if(t.getFullYear() === y && t.getMonth() === m && dd.items.length)
+      rows.push({t, items: dd.items.slice().sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99')), note: dd.note || ''});
+  });
+  const img = $('#plImgEl'); if(!img || !rows.length) return;
+  const show = url => { const im = $('#plImgEl'), a = $('#plSave'), w = $('#plImgWait'); if(!im) return; im.src = url; if(a){ a.href = url; a.hidden = false; } if(w) w.hidden = true; };
+  const key = JSON.stringify([y, m, examDate, rows.map(r => [r.t.getDate(), r.note, r.items.map(i => [i.s, i.t, i.d])])]);
+  if(key === planImgKey && planImgUrl){ show(planImgUrl); return; }
+  try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(_){}
+  const W = 1080, P = 44, DATE_W = 190, GAP = 12, PILL_H = 46;
+  const FF = (getComputedStyle(document.body).fontFamily || 'sans-serif');
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  cv.width = W; cv.height = 400;
+  ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  const font = (w, px) => { ctx.font = w + ' ' + px + 'px ' + FF; };
+  const pillText = it => { const x = subjById(it.s); return x.name + (itemLine(it) ? ' · ' + itemLine(it) : ''); };
+  /* قياس */
+  font(600, 26);
+  const area = W - P * 2 - DATE_W - 20;
+  const layout = rows.map(r => {
+    const lines = [[]]; let used = 0;
+    r.items.forEach(it => {
+      const w = Math.ceil(ctx.measureText(pillText(it)).width) + 36;
+      if(used && used + GAP + w > area){ lines.push([]); used = 0; }
+      lines[lines.length - 1].push({it, w}); used += (used ? GAP : 0) + w;
+    });
+    const body = lines.length * (PILL_H + GAP) - GAP;
+    const h = Math.max(84, body) + 36 + (r.note ? 34 : 0);
+    return {r, lines, h};
+  });
+  const HEAD = 230, FOOT = 120, GAPR = 16;
+  const H = HEAD + layout.reduce((a, l) => a + l.h + GAPR, 0) + FOOT;
+  cv.height = H;
+  ctx.direction = 'rtl'; ctx.textAlign = 'right';
+  const g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#0d2540'); g.addColorStop(1, '#070d1c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W * 0.75, 90, 10, W * 0.75, 90, 520); glow.addColorStop(0, 'rgba(101,229,210,.18)'); glow.addColorStop(1, 'rgba(101,229,210,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  const rr = (x, y2, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y2, w, h, r) : ctx.rect(x, y2, w, h); };
+  /* الرأس */
+  font(800, 66); ctx.fillStyle = '#eaf4ff'; ctx.fillText('جدول دراستي', W - P, 100);
+  font(700, 36); ctx.fillStyle = '#65e5d2'; ctx.fillText(AR_MONTHS[m] + ' ' + y, W - P, 152);
+  const totalMin = rows.reduce((a, r) => a + r.items.reduce((s, i) => s + (+i.d || 0), 0), 0);
+  font(500, 26); ctx.fillStyle = '#a9bad0';
+  ctx.fillText(rows.length + ' أيام دراسة' + (totalMin ? ' · ' + durText(totalMin) : ''), W - P, 196);
+  try{
+    const svg = logoSvg().replace('class="lg"', 'width="256" height="256"');
+    const li = new Image();
+    await new Promise((res, rej) => { li.onload = res; li.onerror = rej; li.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    ctx.drawImage(li, P, 44, 136, 136);
+  }catch(_){}
+  /* الأيام */
+  let y0 = HEAD;
+  layout.forEach(({r, lines, h}) => {
+    rr(P, y0, W - P * 2, h, 22); ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(101,229,210,.22)'; ctx.lineWidth = 2; ctx.stroke();
+    const rx = W - P - 24;
+    font(800, 30); ctx.fillStyle = '#eaf4ff'; ctx.fillText(AR_DAYS[r.t.getDay()], rx, y0 + 48);
+    font(600, 24); ctx.fillStyle = '#a9bad0'; ctx.fillText(r.t.getDate() + ' ' + AR_MONTHS[r.t.getMonth()], rx, y0 + 82);
+    let py = y0 + 18;
+    lines.forEach(line => {
+      let px = W - P - DATE_W - 20;
+      line.forEach(({it, w}) => {
+        const hue = subjById(it.s).h;
+        rr(px - w, py, w, PILL_H, 23); ctx.fillStyle = 'hsl(' + hue + ' 55% 24%)'; ctx.fill();
+        ctx.strokeStyle = 'hsl(' + hue + ' 75% 62%)'; ctx.lineWidth = 2; ctx.stroke();
+        font(600, 26); ctx.fillStyle = 'hsl(' + hue + ' 90% 88%)'; ctx.fillText(pillText(it), px - 18, py + 32);
+        px -= w + GAP;
+      });
+      py += PILL_H + GAP;
+    });
+    if(r.note){ font(500, 22); ctx.fillStyle = '#a9bad0'; const nt = r.note.length > 70 ? r.note.slice(0, 70) + '…' : r.note; ctx.fillText('ملاحظة: ' + nt, W - P - DATE_W - 20, y0 + h - 14); }
+    y0 += h + GAPR;
+  });
+  /* التذييل */
+  ctx.strokeStyle = 'rgba(101,229,210,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, H - FOOT + 10); ctx.lineTo(W - P, H - FOOT + 10); ctx.stroke();
+  font(700, 28); ctx.fillStyle = '#65e5d2'; ctx.textAlign = 'right';
+  ctx.fillText('السادس AI', W - P, H - 52);
+  font(500, 24); ctx.fillStyle = '#a9bad0'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
+  ctx.fillText('t.me/alsads_ai', P, H - 52);
+  if(examDate){ ctx.direction = 'rtl'; ctx.textAlign = 'center'; const ed = keyToDate(examDate); font(600, 24); ctx.fillStyle = '#ffd36b'; ctx.fillText('موعد الامتحان: ' + ed.getDate() + ' ' + AR_MONTHS[ed.getMonth()] + ' ' + ed.getFullYear(), W / 2, H - 52); }
+  planImgUrl = cv.toDataURL('image/png'); planImgKey = key;
+  show(planImgUrl);
 }
 
 /* ---------- الاختبارات والأسئلة ---------- */
