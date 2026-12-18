@@ -494,6 +494,15 @@ html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 .ex-steps li span{font-size:.9rem}
 .ex-go{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
 .sb-phase .row{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* بوابة القناة */
+.gate{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(circle at 70% 15%,#1b4468,#080f20 68%);overflow:auto}
+.gate-card{width:min(440px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:26px 22px;border:1px solid rgba(101,229,210,.3);border-radius:24px;background:rgba(9,19,37,.78);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.gate-logo{width:92px;height:92px;border-radius:24px;box-shadow:0 0 0 1px rgba(101,229,210,.35),0 0 40px rgba(101,229,210,.25)}
+.gate-card h1{margin:4px 0 0;font-size:1.6rem}
+.gate-card p{margin:0;color:var(--muted);line-height:1.8}
+.gate-card .btn{width:100%;min-height:48px;justify-content:center;text-align:center;text-decoration:none}
+.gate-card .btn:disabled{opacity:.45;cursor:not-allowed}
 </style>
 
 
@@ -2051,6 +2060,39 @@ function route(){
   syncUi();
 }
 window.addEventListener('hashchange', route);
+
+/* ---------- بوابة الاشتراك بالقناة (تُفعَّل عند وضع رابط القناة) ---------- */
+const TG_CHANNEL = ''; /* ضع رابط قناتك هنا مثل: 'https://t.me/اسم_القناة' */
+(function channelGate(){
+  if(!TG_CHANNEL) return;
+  let ok = false; try{ ok = localStorage.getItem('sixth-gate') === 'ok'; }catch(_){}
+  if(ok) return;
+  const shell = document.querySelector('.shell');
+  const g = document.createElement('div');
+  g.className = 'gate'; g.dir = 'rtl'; g.lang = 'ar'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'gateT');
+  g.innerHTML = `<div class="gate-card">
+    <div class="gate-logo">${logoSvg()}</div>
+    <h1 id="gateT">أهلًا بك في السادس <span class="ai">AI</span></h1>
+    <p>للدخول إلى الموقع، اشترك أولًا في قناتنا على تيليغرام. فيها الجديد من الأسئلة والملخصات والتنبيهات.</p>
+    <a class="btn gate-sub" id="gateSub" href="${TG_CHANNEL}" target="_blank" rel="noopener">اشترك في القناة</a>
+    <button class="btn ghost gate-go" id="gateGo" type="button" disabled>اشتركت، ادخل الموقع</button>
+    <p class="muted small" id="gateHint" role="status">اضغط «اشترك في القناة» أولًا، ثم يُفتح زر الدخول.</p>
+  </div>`;
+  document.body.appendChild(g);
+  if(shell) shell.inert = true;
+  document.body.style.overflow = 'hidden';
+  const go = $('#gateGo'), hint = $('#gateHint');
+  $('#gateSub').addEventListener('click', () => {
+    hint.textContent = 'بعد أن تشترك في القناة، ارجع إلى هنا واضغط زر الدخول.';
+    setTimeout(() => { go.disabled = false; go.focus(); }, 4000);
+  });
+  go.addEventListener('click', () => {
+    try{ localStorage.setItem('sixth-gate', 'ok'); }catch(_){}
+    g.remove(); if(shell) shell.inert = false; document.body.style.overflow = '';
+  });
+  $('#gateSub').focus();
+})();
+
 route();
 </script>
 
