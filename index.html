@@ -1342,12 +1342,12 @@ function calHtml(){
   for(let i = 1; i <= days; i++){
     const k = y + '-' + pad2(m + 1) + '-' + pad2(i);
     const its = (plan.d[k] && plan.d[k].items) || [];
-    cells += `<button class="cd-cell${k === todayK ? ' today' : ''}${k === selDate ? ' sel' : ''}${k === examDate ? ' exam' : ''}" type="button" data-date="${k}" aria-pressed="${k === selDate}" aria-label="${i} ${AR_MONTHS[m]}${its.length ? '، ' + subjCount(its.length) : ''}">
+    cells += `<button class="cd-cell${k === todayK ? ' today' : ''}${k === selDate ? ' sel' : ''}${k === examDate ? ' exam' : ''}" type="button" data-date="${k}" aria-pressed="${k === selDate}" aria-label="${i}/${m + 1}${its.length ? '، ' + subjCount(its.length) : ''}">
       <b>${i}</b><span class="dots">${its.slice(0, 4).map(t => `<i style="--h:${subjById(t.s).h}"></i>`).join('')}</span></button>`;
   }
   return `<div class="cal-head">
       <button class="cal-nav" type="button" data-mv="-1" aria-label="الشهر السابق">›</button>
-      <h3>${AR_MONTHS[m]} ${y}</h3>
+      <h3><bdi dir="ltr">${m + 1} / ${y}</bdi></h3>
       <button class="cal-nav" type="button" data-mv="1" aria-label="الشهر التالي">‹</button>
       <button class="cal-today" type="button" data-today>اليوم</button>
     </div>
@@ -1377,7 +1377,7 @@ function renderPlanner(focusSel, scrollCur){
   const box = $('#planner'); if(!box) return;
   const toast = planToast; planToast = '';
   const dt = keyToDate(selDate);
-  const dayName = AR_DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + AR_MONTHS[dt.getMonth()];
+  const dayName = AR_DAYS[dt.getDay()] + ' ' + dt.getDate() + '/' + (dt.getMonth() + 1);
   const d = plan.d[selDate] || {items:[], note:''};
   const sortI = arr => arr.slice().sort((a, b) => (a.t || '99:99').localeCompare(b.t || '99:99'));
   const items = sortI(d.items);
@@ -1421,7 +1421,7 @@ function renderPlanner(focusSel, scrollCur){
   const monthHas = mdays.length > 0;
   const vlist = mdays.map(k => { const t = keyToDate(k); return `<li class="pl-vd"><b>${AR_DAYS[t.getDay()]} ${t.getDate()}</b><div class="pl-vi">${sortI(plan.d[k].items).map(it => { const x = subjById(it.s); return `<span class="pl-pill" style="--h:${x.h}">${x.name}${itemLine(it) ? ' · ' + itemLine(it) : ''}<button type="button" data-vdel="${it.id}" data-vdate="${k}" aria-label="حذف ${x.name} يوم ${t.getDate()}">✕</button></span>`; }).join('')}</div></li>`; }).join('');
   const viewP = planView ? `<section class="pl-view" id="plView" aria-label="جدولي">
-      <div class="pl-vnav"><button class="btn ghost" type="button" data-mv="-1" aria-label="الشهر السابق">›</button><b>${AR_MONTHS[my]} ${yy}</b><button class="btn ghost" type="button" data-mv="1" aria-label="الشهر التالي">‹</button></div>
+      <div class="pl-vnav"><button class="btn ghost" type="button" data-mv="-1" aria-label="الشهر السابق">›</button><b><bdi dir="ltr">${my + 1} / ${yy}</bdi></b><button class="btn ghost" type="button" data-mv="1" aria-label="الشهر التالي">‹</button></div>
       ${monthHas ? `<ul class="pl-vl">${vlist}</ul>
       <div class="pl-img" id="plImg"><h3>صورة جدولك</h3><p class="muted small">اضغط مطوّلًا على الصورة لحفظها في جهازك، أو اضغط «حفظ الصورة» ثم اطبعها.</p>
         <div class="pl-img-wrap"><img id="plImgEl" alt="صورة جدول الدراسة" draggable="true"><span class="muted small" id="plImgWait">جارٍ تجهيز الصورة…</span></div>
@@ -1516,7 +1516,7 @@ async function genPlanImage(){
   const rr = (x, y2, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y2, w, h, r) : ctx.rect(x, y2, w, h); };
   /* الرأس */
   font(800, 66); ctx.fillStyle = '#eaf4ff'; ctx.fillText('جدول دراستي', W - P, 100);
-  font(700, 36); ctx.fillStyle = '#65e5d2'; ctx.fillText(AR_MONTHS[m] + ' ' + y, W - P, 152);
+  font(700, 36); ctx.fillStyle = '#65e5d2'; ctx.fillText('\u202D' + (m + 1) + ' / ' + y + '\u202C', W - P, 152);
   const totalMin = rows.reduce((a, r) => a + r.items.reduce((s, i) => s + (+i.d || 0), 0), 0);
   font(500, 26); ctx.fillStyle = '#a9bad0';
   ctx.fillText(rows.length + ' أيام دراسة' + (totalMin ? ' · ' + durText(totalMin) : ''), W - P, 196);
@@ -1533,7 +1533,7 @@ async function genPlanImage(){
     ctx.strokeStyle = 'rgba(101,229,210,.22)'; ctx.lineWidth = 2; ctx.stroke();
     const rx = W - P - 24;
     font(800, 30); ctx.fillStyle = '#eaf4ff'; ctx.fillText(AR_DAYS[r.t.getDay()], rx, y0 + 48);
-    font(600, 24); ctx.fillStyle = '#a9bad0'; ctx.fillText(r.t.getDate() + ' ' + AR_MONTHS[r.t.getMonth()], rx, y0 + 82);
+    font(600, 24); ctx.fillStyle = '#a9bad0'; ctx.fillText('\u202D' + r.t.getDate() + ' / ' + (r.t.getMonth() + 1) + '\u202C', rx, y0 + 82);
     let py = y0 + 18;
     lines.forEach(line => {
       let px = W - P - DATE_W - 20;
@@ -1555,7 +1555,7 @@ async function genPlanImage(){
   ctx.fillText('السادس AI', W - P, H - 52);
   font(500, 24); ctx.fillStyle = '#a9bad0'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
   ctx.fillText('t.me/alsads_ai', P, H - 52);
-  if(examDate){ ctx.direction = 'rtl'; ctx.textAlign = 'center'; const ed = keyToDate(examDate); font(600, 24); ctx.fillStyle = '#ffd36b'; ctx.fillText('موعد الامتحان: ' + ed.getDate() + ' ' + AR_MONTHS[ed.getMonth()] + ' ' + ed.getFullYear(), W / 2, H - 52); }
+  if(examDate){ ctx.direction = 'rtl'; ctx.textAlign = 'center'; const ed = keyToDate(examDate); font(600, 24); ctx.fillStyle = '#ffd36b'; ctx.fillText('موعد الامتحان: \u202D' + ed.getDate() + ' / ' + (ed.getMonth() + 1) + ' / ' + ed.getFullYear() + '\u202C', W / 2, H - 52); }
   planImgUrl = cv.toDataURL('image/png'); planImgKey = key;
   show(planImgUrl);
 }
