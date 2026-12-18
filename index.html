@@ -560,6 +560,34 @@ html.lite .topbar,html.lite .side{background:rgba(9,19,37,.86)}
 .sb-chips{display:flex;flex-wrap:wrap;gap:8px}
 .sb-chips .chip{min-width:48px;min-height:48px;justify-content:center;font-variant-numeric:tabular-nums;font-weight:700}
 .sb-note-in{font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}
+
+/* الامتحانات الفصلية */
+.ltr{unicode-bidi:isolate;font-family:var(--font-body)}
+.paper{margin:14px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tp-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;border-bottom:2px solid hsl(var(--h) 60% 55%);padding-bottom:12px}
+.tp-head small{color:var(--muted)}.tp-head h1{margin:2px 0}.tp-head>div>span{color:var(--muted)}
+.tp-head dl{display:flex;gap:14px;margin:0}.tp-head dl div{display:flex;flex-direction:column;align-items:center}
+.tp-head dt{font-size:.78rem;color:var(--muted)}.tp-head dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.tp-name{margin:12px 0 4px;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.tp-ins{margin:6px 0 14px;font-size:.9rem;color:var(--muted)}
+.tp-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.tp-q{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);scroll-margin-top:12px;min-width:0}
+.tp-qh{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
+.tp-qh b{color:hsl(var(--h) 80% 70%);font-size:1.05rem}.tp-m{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.tp-qt{line-height:1.9;overflow-wrap:anywhere}
+.tp-space{height:84px;margin-top:8px;border-radius:8px;background:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}
+.tp-ans{margin-top:10px;padding:10px 12px;border:1px solid var(--good);border-radius:10px;background:var(--good-bg);line-height:1.9;overflow-wrap:anywhere}
+.tp-ans>b{display:block;color:var(--good);margin-bottom:2px}
+.tp-chk{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tp-chk .chip{min-height:46px;padding:0 16px}
+.tp-chk .chip.bad.on{border-color:var(--bad);background:var(--bad-bg)}
+.tp-end{text-align:center;color:var(--muted);margin:16px 0 0}
+.tp-res{display:flex;gap:14px;align-items:center;padding:14px;margin:12px 0;border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft)}
+.tp-score{display:flex;flex-direction:column;align-items:center;min-width:76px}.tp-score b{font-size:2rem;font-family:var(--font-head);color:var(--accent);font-variant-numeric:tabular-nums}.tp-score span{font-size:.8rem;color:var(--muted)}
+.tp-res>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tp-jump{color:var(--accent)}
+.tp-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.tp-actions .btn{min-height:50px;flex:1 1 180px;justify-content:center}
+@media print{.side,.topbar,.no-print,footer,.dock,.social-dock{display:none!important}body{background:#fff!important;color:#000!important}.shell,.main,.wrap{display:block!important;padding:0!important;margin:0!important;max-width:none!important}.paper{border:0;background:#fff;color:#000;padding:0}.tp-q{background:#fff;border-color:#999;break-inside:avoid}.tp-space{height:150px}.tp-qh b,.tp-m,.tp-head small,.tp-head dt,.tp-name,.tp-ins,.tp-end{color:#000}.tp-ans{display:none}}
 </style>
 
 
@@ -985,7 +1013,7 @@ const SIDE = [
   {k:'home', t:'الرئيسية', h:'#home'},
   {k:'subjects', t:'المواد', h:'#subjects'},
   {k:'plan', t:'الجدول والتقويم', h:'#plan'},
-  {k:'exams', t:'الاختبارات والأسئلة', h:'#exams', sub:[['ministerial','الوزاريات'],['curriculum','اختبارات من المنهج'],['enrich','إثرائيات']]},
+  {k:'exams', t:'الاختبارات والأسئلة', h:'#exams', sub:[['ministerial','الوزاريات'],['term','الامتحانات الفصلية'],['curriculum','اختبارات من المنهج'],['enrich','إثرائيات']]},
   {k:'daily', t:'الاختبار اليومي', h:'#daily'},
   {k:'grading', t:'ملاحظات لجنة التصحيح', h:'#grading'},
   {k:'ext', t:'الطلاب الخارجيون', h:'#external'},
@@ -1002,7 +1030,7 @@ function sideActive(h){
   return id === 'exams' ? 'exams' : 'subjects';
 }
 function renderSide(h){
-  const act = sideActive(h), sub = h.indexOf('exams-') === 0 ? h.slice(6).replace('mixed', 'curriculum') : '';
+  const act = sideActive(h), sub = h.indexOf('exams-') === 0 ? h.slice(6).replace('mixed', 'curriculum').replace(/^term.*/, 'term') : '';
   $('#side').innerHTML = `<div class="side-brand"><a class="sb-logo" href="#home" aria-label="السادس AI">${logoSvg()}</a><div class="sb-txt"><b>السادس <span class="ai">AI</span></b><small>رفيقك في سنة السادس العلمي</small></div></div><nav aria-label="أقسام الموقع">` +
     SIDE.map(x => `<a class="sl${act === x.k && !sub ? ' on' : ''}" href="${x.h}"${act === x.k ? ' aria-current="page"' : ''}>${ico(x.k)}${x.t}</a>` +
       (x.sub ? `<div class="subnav">${x.sub.map(([k, t]) => `<a class="sl${sub === k ? ' on' : ''}" href="#exams-${k}">${t}</a>`).join('')}</div>` : '')).join('') + '</nav>' + sideSettings();
@@ -1557,15 +1585,153 @@ const EXK = {
 };
 const exPool = kind => kind === 'enrich' ? ENRICH : SUBJECTS.flatMap(x => x.quiz.map(q => ({sid:x.id, q:q.q, o:q.o, a:q.a, e:q.e})));
 
+/* ---------- الامتحانات الفصلية: ورقة أسئلة + تصحيح ذاتي ---------- */
+const LT = s => `<bdi dir="ltr" class="ltr">${s}</bdi>`;
+const TERM_NOTE = 'أسئلة تدريبية أعدّها موقع السادس AI على نمط الأسئلة الوزارية، وفق مفردات الفصل الأول في الكتاب المنهجي. وليست منقولة من ملزمة أي مدرّس. أجوبتها مراجَعة حسابيًا، فإن وجدت خطأً أخبرني على تيليغرام لأصححه.';
+const TERM = [
+{ s:'math', ch:'الفصل الأول: الأعداد المركبة', models:[
+ { t:'النموذج الأول', min:40, qs:[
+  {m:3, q:`احسب قيمة: ${LT('i²⁷ + i³⁸')}`, a:`نستعمل دورة القوى ${LT('i⁴ = 1')}.<br>27 ÷ 4 باقي 3 ⇒ ${LT('i²⁷ = i³ = −i')}.<br>38 ÷ 4 باقي 2 ⇒ ${LT('i³⁸ = i² = −1')}.<br><b>الناتج: ${LT('−1 − i')}</b>`},
+  {m:3, q:`اكتب بالصيغة ${LT('a + bi')}: ${LT('(3 + 2i)(1 − 4i)')}`, a:`${LT('= 3 − 12i + 2i − 8i²')}<br>${LT('= 3 − 10i + 8')}<br><b>${LT('= 11 − 10i')}</b>`},
+  {m:4, q:`اكتب بالصيغة ${LT('a + bi')}: ${LT('(2 + 3i) ÷ (1 − i)')}`, a:`نضرب البسط والمقام بمرافق المقام ${LT('(1 + i)')}:<br>البسط: ${LT('(2 + 3i)(1 + i) = 2 + 2i + 3i + 3i² = −1 + 5i')}<br>المقام: ${LT('(1 − i)(1 + i) = 1 + 1 = 2')}<br><b>الناتج: ${LT('−½ + (5/2) i')}</b>`},
+  {m:3, q:`جد قيمتي x و y الحقيقيتين إذا كان: ${LT('(2x − 1) + (y + 3)i = 5 − 2i')}`, a:`تساوي عددين مركبين: الجزءان الحقيقيان متساويان والتخيليان متساويان.<br>${LT('2x − 1 = 5')} ⇒ <b>${LT('x = 3')}</b><br>${LT('y + 3 = −2')} ⇒ <b>${LT('y = −5')}</b>`},
+  {m:4, q:`حل المعادلة في مجموعة الأعداد المركبة: ${LT('z² − 4z + 13 = 0')}`, a:`المميّز: ${LT('Δ = 16 − 52 = −36')}<br>${LT('z = (4 ± √−36) / 2 = (4 ± 6i) / 2')}<br><b>${LT('z = 2 + 3i')} أو ${LT('z = 2 − 3i')}</b><br>تحقق: المجموع 4 والحاصل ${LT('4 + 9 = 13')} ✓`},
+  {m:3, q:`جد الجذرين التربيعيين للعدد ${LT('3 + 4i')}`, a:`نفرض ${LT('(a + bi)² = 3 + 4i')} فيكون: ${LT('a² − b² = 3')} و ${LT('2ab = 4')}.<br>من الثانية ${LT('b = 2/a')}، وبالتعويض: ${LT('a⁴ − 3a² − 4 = 0')} ⇒ ${LT('(a² − 4)(a² + 1) = 0')}.<br>a عدد حقيقي إذن ${LT('a² = 4')} ⇒ ${LT('a = ±2')} ومنه ${LT('b = ±1')}.<br><b>الجذران: ${LT('2 + i')} و ${LT('−2 − i')}</b>`}
+ ]},
+ { t:'النموذج الثاني', min:40, qs:[
+  {m:3, q:`احسب قيمة: ${LT('i⁴⁵ + 1/i³')}`, a:`${LT('i⁴⁵ = i')} لأن 45 ÷ 4 باقي 1.<br>${LT('i³ = −i')} فـ ${LT('1/i³ = 1/(−i) = i')} (لأن ${LT('1/i = −i')}).<br><b>المجموع: ${LT('2i')}</b>`},
+  {m:3, q:`إذا كان ${LT('z = 3 − 4i')}، جد: مرافقه، ومقياسه، وحاصل ${LT('z · z̄')}`, a:`المرافق: <b>${LT('z̄ = 3 + 4i')}</b><br>المقياس: <b>${LT('|z| = √(9 + 16) = 5')}</b><br>${LT('z · z̄ = 9 + 16 = 25 = |z|²')}`},
+  {m:4, q:`اكتب بالصيغة ${LT('a + bi')}: ${LT('(1 + i)² ÷ (1 − i)')}`, a:`${LT('(1 + i)² = 1 + 2i − 1 = 2i')}<br>${LT('2i/(1 − i) = 2i(1 + i)/((1 − i)(1 + i)) = 2i(1 + i)/2 = i + i²')}<br><b>الناتج: ${LT('−1 + i')}</b>`},
+  {m:3, q:`جد قيمة z إذا كان: ${LT('(1 + 2i) z = 3 − i')}`, a:`${LT('z = (3 − i)/(1 + 2i)')} ثم نضرب بمرافق المقام ${LT('(1 − 2i)')}:<br>البسط: ${LT('(3 − i)(1 − 2i) = 3 − 6i − i + 2i² = 1 − 7i')}<br>المقام: ${LT('1 + 4 = 5')}<br><b>${LT('z = 1/5 − (7/5) i')}</b>`},
+  {m:3, q:`إذا كان ω أحد الجذرين التكعيبيين المركبين للواحد الصحيح، فاحسب: ${LT('ω²⁰ + ω¹⁰ + 1')}`, a:`${LT('ω³ = 1')}.<br>20 ÷ 3 باقي 2 ⇒ ${LT('ω²⁰ = ω²')}؛ و 10 ÷ 3 باقي 1 ⇒ ${LT('ω¹⁰ = ω')}.<br>المجموع ${LT('= ω² + ω + 1')} وهو يساوي <b>0</b> (خاصية الجذور التكعيبية للواحد).`},
+  {m:4, q:`اكتب العدد ${LT('z = 1 + i')} بالصيغة القطبية، ثم استعمل مبرهنة ديموافر لإيجاد ${LT('(1 + i)⁸')}`, a:`${LT('r = √(1 + 1) = √2')} و ${LT('tan θ = 1')} والعدد في الربع الأول ⇒ ${LT('θ = π/4')}.<br>${LT('z = √2 (cos π/4 + i sin π/4)')}<br>${LT('z⁸ = (√2)⁸ (cos 2π + i sin 2π) = 16 (1 + 0i)')}<br><b>الناتج: 16</b>`}
+ ]}
+]},
+{ s:'physics', ch:'الفصل الأول: المتسعات', models:[
+ { t:'النموذج الأول', min:40, qs:[
+  {m:3, q:`متسعة سعتها ${LT('5 μF')} شُحنت بفرق جهد ${LT('100 V')}. جد الشحنة والطاقة المختزنة فيها.`, a:`${LT('Q = C V = 5×10⁻⁶ × 100')} ⇒ <b>${LT('Q = 5×10⁻⁴ C')}</b> (500 μC)<br>${LT('U = ½ C V² = ½ × 5×10⁻⁶ × 100²')} ⇒ <b>${LT('U = 0.025 J')}</b>`},
+  {m:3, q:`متسعة ذات صفيحتين متوازيتين في الهواء، مساحة كل صفيحة ${LT('0.02 m²')} والبعد بينهما ${LT('1 mm')}. جد سعتها. (${LT('ε₀ = 8.85×10⁻¹² F/m')})`, a:`${LT('C = ε₀ A / d = 8.85×10⁻¹² × 0.02 / 10⁻³')}<br><b>${LT('C = 1.77×10⁻¹⁰ F')}</b> ≈ 177 pF`},
+  {m:4, q:`متسعتان ${LT('6 μF')} و ${LT('3 μF')} ربطتا على التوالي بمصدر فرق جهده ${LT('90 V')}. جد السعة المكافئة، والشحنة على كل متسعة، وفرق الجهد على كل منهما.`, a:`${LT('C_eq = (6×3)/(6+3) = 2 μF')}<br>على التوالي الشحنة متساوية: ${LT('Q = C_eq V = 2 × 90 = 180 μC')} لكل متسعة.<br>${LT('V₁ = Q/C₁ = 180/6 = 30 V')}<br>${LT('V₂ = Q/C₂ = 180/3 = 60 V')}<br>تحقق: ${LT('30 + 60 = 90 V')} ✓`},
+  {m:4, q:`ثلاث متسعات ${LT('2 μF')} و ${LT('4 μF')} و ${LT('6 μF')} ربطت على التوازي بمصدر ${LT('12 V')}. جد السعة المكافئة، والشحنة الكلية، وشحنة كل متسعة.`, a:`${LT('C_eq = 2 + 4 + 6 = 12 μF')}<br>${LT('Q_total = C_eq V = 12 × 12 = 144 μC')}<br>على التوازي فرق الجهد متساوٍ (12 V) فـ ${LT('Q = C V')}:<br>${LT('Q₁ = 24 μC')}، ${LT('Q₂ = 48 μC')}، ${LT('Q₃ = 72 μC')} (مجموعها 144 ✓)`},
+  {m:3, q:`ماذا يحدث لسعة متسعة الصفيحتين المتوازيتين عند: (أ) مضاعفة المسافة بين الصفيحتين؟ (ب) إدخال مادة عازلة ثابت عزلها 3 بين الصفيحتين؟ مع التعليل.`, a:`(أ) <b>تقل إلى النصف</b>، لأن ${LT('C = ε A / d')} فالسعة تتناسب عكسيًا مع البعد d.<br>(ب) <b>تزداد إلى ثلاثة أمثالها</b>، لأن ${LT('C = κ C₀')} حيث κ ثابت العزل.`},
+  {m:3, q:`متسعة ${LT('4 μF')} مشحونة بفرق جهد ${LT('50 V')}، فُصلت عن المصدر ثم وُصلت على التوازي بمتسعة أخرى ${LT('4 μF')} غير مشحونة. جد فرق الجهد المشترك، والطاقة قبل الوصل وبعده.`, a:`الشحنة تبقى محفوظة: ${LT('Q = 4 × 50 = 200 μC')}<br>${LT('C_eq = 4 + 4 = 8 μF')} ⇒ <b>${LT('V = Q/C_eq = 200/8 = 25 V')}</b><br>قبل: ${LT('U = ½ × 4×10⁻⁶ × 50² = 5×10⁻³ J')}<br>بعد: ${LT('U = ½ × 8×10⁻⁶ × 25² = 2.5×10⁻³ J')}<br>تنخفض الطاقة إلى النصف، ويُفقد النصف الآخر حرارةً في الأسلاك أثناء إعادة توزيع الشحنة.`}
+ ]},
+ { t:'النموذج الثاني', min:40, qs:[
+  {m:4, q:`متسعة سعتها ${LT('20 μF')} مختزن فيها طاقة ${LT('0.4 J')}. جد فرق الجهد بين صفيحتيها والشحنة عليها.`, a:`${LT('U = ½ C V²')} ⇒ ${LT('V² = 2U/C = 0.8 / (20×10⁻⁶) = 40000')}<br><b>${LT('V = 200 V')}</b><br>${LT('Q = C V = 20×10⁻⁶ × 200')} ⇒ <b>${LT('Q = 4×10⁻³ C')}</b>`},
+  {m:3, q:`متسعة هوائية سعتها ${LT('40 pF')} موصولة ببطارية ${LT('12 V')}. ملئ الفراغ بين صفيحتيها بعازل ثابت عزله 4 مع بقائها موصولة بالبطارية. جد السعة الجديدة والشحنة.`, a:`${LT('C = κ C₀ = 4 × 40 = 160 pF')}<br>البطارية موصولة فالجهد ثابت 12 V:<br>${LT('Q = C V = 160×10⁻¹² × 12')} ⇒ <b>${LT('Q = 1.92×10⁻⁹ C')}</b>`},
+  {m:4, q:`المتسعة ${LT('C₁ = 4 μF')} موصولة على التوالي مع مجموعة متوازية من المتسعتين ${LT('C₂ = 2 μF')} و ${LT('C₃ = 2 μF')}، والمجموعة كلها بمصدر ${LT('24 V')}. جد السعة المكافئة، وفرق الجهد على C₁، وشحنة C₂.`, a:`المتسعتان C₂ و C₃ على التوازي: ${LT('2 + 2 = 4 μF')}<br>ثم على التوالي مع C₁: ${LT('C_eq = (4×4)/(4+4) = 2 μF')}<br>${LT('Q_total = 2 × 24 = 48 μC')} وهي شحنة C₁ وشحنة المجموعة المتوازية.<br>${LT('V₁ = 48/4 = 12 V')}، وفرق الجهد على المجموعة المتوازية 12 V أيضًا.<br>شحنة C₂: ${LT('2 × 12 = 24 μC')}`},
+  {m:3, q:`جد المجال الكهربائي المنتظم بين صفيحتي متسعة فرق الجهد بينهما ${LT('300 V')} والبعد بينهما ${LT('2 mm')}.`, a:`${LT('E = V / d = 300 / (2×10⁻³)')}<br><b>${LT('E = 1.5×10⁵ V/m')}</b>`},
+  {m:3, q:`دائرة شحن متسعة ${LT('5 μF')} عبر مقاومة ${LT('2 MΩ')} ببطارية ${LT('100 V')}. جد الثابت الزمني للدائرة، وقيمة فرق الجهد على المتسعة بعد مرور زمن مقداره ثابت زمني واحد.`, a:`${LT('τ = R C = 2×10⁶ × 5×10⁻⁶')} ⇒ <b>${LT('τ = 10 s')}</b><br>بعد زمن τ يصل جهد المتسعة إلى نحو 63% من جهد البطارية: <b>≈ 63 V</b>`},
+  {m:3, q:`علّل: توضع مادة عازلة بين صفيحتي المتسعة.`, a:`1) لتزداد السعة: ${LT('C = κ C₀')}.<br>2) لأن العازل يتحمل مجالًا كهربائيًا أكبر قبل أن ينهار، فيقل احتمال حدوث تفريغ شرارة بين الصفيحتين.<br>3) لتبقى الصفيحتان متباعدتين ميكانيكيًا فلا تتلامسان.`}
+ ]}
+]},
+{ s:'chemistry', ch:'الفصل الأول: الكيمياء الحرارية (الثرموداينمك)', models:[
+ { t:'النموذج الأول', min:40, qs:[
+  {m:3, q:`حوّل: (أ) ${LT('27 °C')} إلى الكلفن. (ب) ${LT('400 K')} إلى السيلزية.`, a:`${LT('T = t + 273')}<br>(أ) ${LT('27 + 273')} = <b>300 K</b><br>(ب) ${LT('400 − 273')} = <b>127 °C</b>`},
+  {m:4, q:`جد كمية الحرارة اللازمة لرفع درجة حرارة ${LT('200 g')} من الماء من ${LT('20 °C')} إلى ${LT('45 °C')}. (الحرارة النوعية للماء ${LT('4.18 J/g·K')})`, a:`${LT('ΔT = 45 − 20 = 25 K')}<br>${LT('q = m · c · ΔT = 200 × 4.18 × 25')}<br><b>${LT('q = 20900 J = 20.9 kJ')}</b> (تُمتص من الوسط)`},
+  {m:3, q:`عرّف كل من النظام المفتوح والنظام المغلق والنظام المعزول، مع مثال لكل منها.`, a:`<b>المفتوح:</b> يتبادل المادة والطاقة مع المحيط. مثال: ماء يغلي في وعاء مكشوف.<br><b>المغلق:</b> يتبادل الطاقة فقط ولا يتبادل المادة. مثال: وعاء محكم الغلق موضوع على نار.<br><b>المعزول:</b> لا يتبادل مادة ولا طاقة. مثال: الثرموس (تقريبًا).`},
+  {m:4, q:`جد المحتوى الحراري القياسي لتكوين الميثان ${LT('C + 2H₂ → CH₄')} باستعمال المعادلات: <br>${LT('C(s) + O₂ → CO₂ ,  ΔH = −393.5 kJ')}<br>${LT('H₂(g) + ½O₂ → H₂O(l) ,  ΔH = −285.8 kJ')}<br>${LT('CH₄ + 2O₂ → CO₂ + 2H₂O(l) ,  ΔH = −890.3 kJ')}`, a:`نكتب المعادلة المطلوبة بجمع: المعادلة الأولى كما هي + الثانية × 2 + الثالثة معكوسة:<br>${LT('C + O₂ → CO₂')} (−393.5)<br>${LT('2H₂ + O₂ → 2H₂O')} (2 × −285.8 = −571.6)<br>${LT('CO₂ + 2H₂O → CH₄ + 2O₂')} (+890.3)<br>${LT('ΔH = −393.5 − 571.6 + 890.3')}<br><b>${LT('ΔH = −74.8 kJ/mol')}</b> (قانون هس)`},
+  {m:3, q:`احسب ${LT('ΔH°')} للتفاعل ${LT('C₂H₄(g) + H₂(g) → C₂H₆(g)')} علمًا أن المحتوى الحراري القياسي للتكوين: ${LT('C₂H₄ = +52.3')} و ${LT('C₂H₆ = −84.7')} kJ/mol.`, a:`${LT('ΔH° = ΣΔHf°(النواتج) − ΣΔHf°(المتفاعلات)')}<br>العناصر في حالتها القياسية ${LT('ΔHf° (H₂) = 0')}<br>${LT('ΔH° = (−84.7) − (+52.3)')}<br><b>${LT('ΔH° = −137.0 kJ')}</b> (تفاعل باعث للحرارة)`},
+  {m:3, q:`لتفاعل ما: ${LT('ΔH = +40 kJ')} و ${LT('ΔS = +120 J/K')}. هل هو تلقائي عند ${LT('298 K')}؟ وما أدنى درجة حرارة يصبح عندها تلقائيًا؟`, a:`${LT('ΔG = ΔH − TΔS = 40 − 298 × 0.120')} (نحوّل ΔS إلى kJ/K)<br>${LT('ΔG = 40 − 35.76 = +4.24 kJ')} موجبة ⇒ <b>غير تلقائي</b> عند 298 K.<br>يصبح تلقائيًا عندما ${LT('ΔG < 0')} أي ${LT('T > ΔH/ΔS = 40000/120')}<br><b>${LT('T > 333.3 K')}</b>`}
+ ]},
+ { t:'النموذج الثاني', min:40, qs:[
+  {m:3, q:`للتفاعل ${LT('N₂ + 3H₂ → 2NH₃')} قيمة ${LT('ΔH = −92 kJ')}. هل التفاعل باعث أم ماص للحرارة؟ وكم كيلوجول تنطلق عند تكوين ${LT('5.1 g')} من ${LT('NH₃')}؟ (الكتل الذرية: N = 14 ، H = 1)`, a:`إشارة ΔH سالبة ⇒ <b>باعث للحرارة</b>.<br>كتلة المول من ${LT('NH₃ = 17 g')}؛ عدد المولات ${LT('5.1/17 = 0.3 mol')}.<br>الـ 92 kJ لتكوين 2 مول ⇒ 46 kJ لكل مول.<br>${LT('0.3 × 46')} = <b>13.8 kJ</b> تنطلق.`},
+  {m:4, q:`وُضعت قطعة معدن كتلتها ${LT('200 g')} ودرجة حرارتها ${LT('80 °C')} في ${LT('100 g')} ماء درجة حرارته ${LT('20 °C')}، فاستقرت درجة الحرارة النهائية عند ${LT('30 °C')}. جد الحرارة النوعية للمعدن. (${LT('c(ماء) = 4.18 J/g·K')} وأهمل الضائع من الحرارة)`, a:`الحرارة المكتسبة بالماء = الحرارة المفقودة من المعدن.<br>${LT('q(ماء) = 100 × 4.18 × (30 − 20) = 4180 J')}<br>${LT('q(معدن) = 200 × c × (80 − 30) = 10000 c')}<br>${LT('10000 c = 4180')} ⇒ <b>${LT('c = 0.418 J/g·K')}</b>`},
+  {m:3, q:`احسب ${LT('ΔH')} للتفاعل ${LT('C(graphite) + O₂ → CO₂')} إذا علمت:<br>${LT('C + ½O₂ → CO ,  ΔH = −110.5 kJ')}<br>${LT('CO + ½O₂ → CO₂ ,  ΔH = −283.0 kJ')}`, a:`بجمع المعادلتين (يُحذف CO من الطرفين):<br>${LT('C + O₂ → CO₂')}<br>${LT('ΔH = −110.5 + (−283.0)')} = <b>${LT('−393.5 kJ')}</b> (قانون هس)`},
+  {m:4, q:`(أ) رتّب الحالات التالية للماء تصاعديًا حسب الإنتروبي: بخار، ماء سائل، جليد. (ب) ما إشارة ${LT('ΔS')} لكل من: ${LT('CaCO₃(s) → CaO(s) + CO₂(g)')} و ${LT('N₂(g) + 3H₂(g) → 2NH₃(g)')}؟ مع التعليل.`, a:`(أ) <b>جليد &lt; ماء سائل &lt; بخار</b> (يزداد الاضطراب بالانتقال من الصلب إلى السائل إلى الغاز).<br>(ب) الأول: <b>ΔS موجبة</b> لتكوّن غاز من مادة صلبة (يزداد الاضطراب).<br>الثاني: <b>ΔS سالبة</b> لأن عدد مولات الغاز يقل من 4 إلى 2.`},
+  {m:3, q:`لتفاعل ما: ${LT('ΔH = −100 kJ')} و ${LT('ΔS = −200 J/K')}. احسب ${LT('ΔG')} عند ${LT('298 K')} وعند ${LT('600 K')}، وبيّن في أي الحالتين يكون التفاعل تلقائيًا.`, a:`${LT('ΔG = ΔH − TΔS')} مع ${LT('ΔS = −0.2 kJ/K')}<br>عند 298 K: ${LT('−100 + 298×0.2 = −40.4 kJ')} ⇒ <b>تلقائي</b>.<br>عند 600 K: ${LT('−100 + 600×0.2 = +20 kJ')} ⇒ <b>غير تلقائي</b>.<br>أي أن رفع درجة الحرارة جعل حدّ ${LT('−TΔS')} موجبًا وأكبر من ${LT('|ΔH|')}.`},
+  {m:3, q:`ما المقصود بدالة الحالة؟ اذكر مثالين عليها، وبيّن لماذا تُعدّ الحرارة q ليست دالة حالة.`, a:`دالة الحالة خاصية تعتمد على الحالة الابتدائية والنهائية للنظام فقط، لا على الطريق الذي سلكه النظام بينهما.<br>أمثلة: المحتوى الحراري H، الإنتروبي S، طاقة غيبس الحرة G.<br>الحرارة q (وكذلك الشغل) تختلف قيمتها باختلاف الطريق فليست دالة حالة.<br>ولأن H دالة حالة يصح قانون هس.`}
+ ]}
+]}
+];
+const TERM_PENDING = ['biology', 'english', 'arabic', 'islamic'];
+let termSt = store.get('sixth-term', {}); if(!termSt || typeof termSt !== 'object') termSt = {};
+const saveTerm = () => store.set('sixth-term', termSt);
+const termTotal = md => md.qs.reduce((a, q) => a + q.m, 0);
+
+function renderTermHome(){
+  const avail = TERM.map(t => { const x = subjById(t.s); const done = t.models.filter((_, i) => (termSt[t.s + '-' + (i + 1)] || {}).rev).length;
+    return `<a class="xc" href="#exams-term-${t.s}" style="--h:${x.h}"><div style="display:flex;align-items:center;gap:10px"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b></div><span>${t.ch}</span><span class="tag">${t.models.length} نماذج · ${t.models[0].qs.length} أسئلة لكل نموذج${done ? ' · حللت ' + done : ''}</span></a>`; }).join('');
+  const pend = TERM_PENDING.map(id => { const x = subjById(id); return `<div class="xc" style="--h:${x.h}"><div style="display:flex;align-items:center;gap:10px"><span class="glyph tint sm">${x.glyph}</span><b>${x.name}</b></div><span>قيد الإعداد: لم أتحقق بعد من عنوان الفصل الأول ومفرداته في الكتاب، ولن أضع أسئلة قبل ذلك.</span></div>`; }).join('');
+  app.innerHTML = `${topbar()}
+    <a class="back" href="#exams">→ الاختبارات والأسئلة</a>
+    <h1>الامتحانات الفصلية</h1>
+    <p class="lede">أوراق أسئلة لكل فصل. تحلّ الورقة بنفسك على ورقة خارجية، ثم تضغط «اطلاع على الأجوبة» وتصحّح عملك بنفسك لتعرف أين أخطأت.</p>
+    <div class="gr-status" role="note"><b>ملاحظة</b><span>${TERM_NOTE}</span></div>
+    <h2>جاهزة الآن</h2><div class="cards">${avail}</div>
+    <h2>قيد الإعداد</h2><div class="cards">${pend}</div>
+    <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
+}
+function renderTermSubject(id){
+  const t = TERM.find(v => v.s === id); if(!t) return renderTermHome();
+  const x = subjById(id);
+  const cards = t.models.map((md, i) => { const st = termSt[id + '-' + (i + 1)] || {}, tot = termTotal(md);
+    const res = st.rev ? (() => { const sc = Object.entries(st.mk || {}).reduce((a, [k, v]) => a + (v ? md.qs[k - 1].m : 0), 0); return ` · آخر تصحيح ${sc}/${tot}`; })() : '';
+    return `<a class="xc" href="#exams-term-${id}-${i + 1}" style="--h:${x.h}"><b>${md.t}</b><span>${md.qs.length} أسئلة · الدرجة ${tot} · الزمن ${md.min} دقيقة${res}</span><span class="tag">افتح الورقة</span></a>`; }).join('');
+  app.innerHTML = `${topbar()}
+    <a class="back" href="#exams-term">→ الامتحانات الفصلية</a>
+    <h1>${x.name}: ${t.ch}</h1>
+    <p class="lede">اختر نموذجًا، وحلّه كاملًا في وقته ودون النظر إلى الأجوبة.</p>
+    <div class="cards">${cards}</div>
+    <div class="gr-status" role="note"><b>ملاحظة</b><span>${TERM_NOTE}</span></div>
+    <footer><span>السادس AI</span><a href="#home">الرئيسية</a></footer>`;
+}
+function renderTermPaper(id, n){
+  const t = TERM.find(v => v.s === id), md = t && t.models[n - 1]; if(!md) return renderTermHome();
+  const x = subjById(id), key = id + '-' + n, tot = termTotal(md);
+  const st = termSt[key] = termSt[key] && typeof termSt[key] === 'object' ? termSt[key] : {};
+  st.mk = st.mk || {};
+  const qs = md.qs.map((q, i) => `<li class="tp-q" id="tq${i + 1}"><div class="tp-qh"><b>س${i + 1}</b><span class="tp-m">${q.m} درجات</span></div><div class="tp-qt">${q.q}</div>
+    ${st.rev ? `<div class="tp-ans"><b>الجواب</b><div>${q.a}</div>
+      <div class="tp-chk no-print" role="group" aria-label="تصحيح السؤال ${i + 1}"><button type="button" class="chip${st.mk[i + 1] === 1 ? ' on' : ''}" data-mk="${i + 1}" data-v="1" aria-pressed="${st.mk[i + 1] === 1}">✓ أجبت صح</button><button type="button" class="chip bad${st.mk[i + 1] === 0 ? ' on' : ''}" data-mk="${i + 1}" data-v="0" aria-pressed="${st.mk[i + 1] === 0}">✗ أخطأت</button></div></div>` : '<div class="tp-space" aria-hidden="true"></div>'}</li>`).join('');
+  let res = '';
+  if(st.rev){
+    const got = md.qs.reduce((a, q, i) => a + (st.mk[i + 1] === 1 ? q.m : 0), 0);
+    const un = md.qs.filter((_, i) => st.mk[i + 1] === undefined).length, wr = md.qs.map((_, i) => i + 1).filter(i => st.mk[i] === 0);
+    const pct = Math.round(got / tot * 100);
+    res = `<div class="tp-res" role="status"><div class="tp-score"><b>${got}</b><span>من ${tot}</span></div><div><b>${un ? 'ضع علامة ✓ أو ✗ على كل سؤال لتكتمل نتيجتك' : pct >= 85 ? 'ممتاز! أنت متمكن من هذا الفصل' : pct >= 60 ? 'جيد، لكن راجع أخطاءك' : 'تحتاج مراجعة الفصل ثم إعادة المحاولة'}</b>
+      <span class="muted small">${un ? 'متبقٍ بلا تصحيح: ' + un + ' · ' : ''}${wr.length ? 'راجع: ' + wr.map(i => `<a href="#tq${i}" class="tp-jump" data-jump="tq${i}">س${i}</a>`).join('، ') : (un ? '' : 'لا أخطاء، أحسنت')}</span></div></div>`;
+  }
+  app.innerHTML = `${topbar()}
+    <a class="back no-print" href="#exams-term-${id}">→ ${x.name}: نماذج الفصل</a>
+    <article class="paper" style="--h:${x.h}">
+      <header class="tp-head"><div><small>السادس العلمي · امتحان فصلي تدريبي</small><h1>${x.name}</h1><span>${t.ch}</span></div>
+        <dl><div><dt>النموذج</dt><dd>${md.t}</dd></div><div><dt>الزمن</dt><dd>${md.min} دقيقة</dd></div><div><dt>الدرجة</dt><dd>${tot}</dd></div></dl></header>
+      <div class="tp-name">اسم الطالب: ................................ &nbsp; التاريخ: ................</div>
+      <p class="tp-ins">أجب عن جميع الأسئلة على ورقة خارجية. لا تنظر إلى الأجوبة قبل أن تنتهي.</p>
+      <ol class="tp-list">${qs}</ol>
+      <p class="tp-end">انتهت الأسئلة، وفقك الله</p>
+    </article>
+    ${res}
+    <div class="tp-actions no-print">
+      <button class="btn" id="tpReveal" type="button">${st.rev ? 'إخفاء الأجوبة وإعادة المحاولة' : 'اطلاع على الأجوبة'}</button>
+      <button class="btn ghost" id="tpPrint" type="button">طباعة الورقة</button>
+    </div>
+    ${st.rev ? '' : '<p class="muted small no-print">بعد الاطلاع على الأجوبة، ضع علامة ✓ أو ✗ على كل سؤال، فتحسب لك الدرجة وتعرف أخطاءك.</p>'}
+    <p class="muted small no-print">${TERM_NOTE}</p>`;
+  $('#tpReveal').onclick = () => { if(st.rev){ st.rev = 0; st.mk = {}; } else st.rev = 1; saveTerm(); renderTermPaper(id, n); window.scrollTo({top: 0}); };
+  $('#tpPrint').onclick = () => window.print();
+  app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const y = window.scrollY; st.mk[b.dataset.mk] = +b.dataset.v; saveTerm(); renderTermPaper(id, n); window.scrollTo(0, y); const nb = app.querySelector(`[data-mk="${b.dataset.mk}"][data-v="${b.dataset.v}"]`); if(nb) nb.focus({preventScroll: true}); });
+  app.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const el = document.getElementById(a.dataset.jump); if(el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+}
+function renderTerm(part){
+  const m = part.match(/^term(?:-([a-z]+)(?:-(\d+))?)?$/);
+  if(!m || !m[1]) return renderTermHome();
+  if(!m[2]) return renderTermSubject(m[1]);
+  return renderTermPaper(m[1], +m[2]);
+}
+
 function renderExams(part){
+  if(part.indexOf('term') === 0) return renderTerm(part);
   if(part === 'mixed' || part === 'enrich') return renderRun(part);
   if(part === 'ministerial') return renderMinisterial();
   if(part === 'curriculum') return renderCurriculum();
   app.innerHTML = `${topbar()}
     <h1>الاختبارات والأسئلة</h1>
-    <p class="lede">اختبر نفسك على ثلاثة مستويات: نماذج الوزاريات، واختبارات من المنهج، وإثرائيات للتوسع.</p>
+    <p class="lede">اختبر نفسك على أربعة مستويات: الوزاريات، والامتحانات الفصلية، واختبارات من المنهج، وإثرائيات للتوسع.</p>
     <div class="cards">
       <a class="xc" href="#exams-ministerial"><span class="tag">للتدرب على شكل الامتحان</span><b>الوزاريات</b><span>أسئلة الامتحانات الوزارية السابقة مرتبة بالمواد.</span></a>
+      <a class="xc" href="#exams-term"><span class="tag">ورقة تحلّها وتصحّحها بنفسك</span><b>الامتحانات الفصلية</b><span>نماذج أسئلة لكل فصل مع أجوبة تطّلع عليها بعد الحل.</span></a>
       <a class="xc" href="#exams-curriculum"><span class="tag">بعد كل فصل</span><b>اختبارات من المنهج</b><span>اختبار قصير لكل مادة، واختبار شامل مختلط.</span></a>
       <a class="xc" href="#exams-enrich"><span class="tag">للمتفوقين</span><b>إثرائيات</b><span>أسئلة أصعب تربط بين أكثر من فكرة.</span></a>
     </div>`;
@@ -2027,7 +2193,7 @@ function renderAbout(){
 const TG_USER = 'alsads_ai';
 const TG_URL = 'https://t.me/' + TG_USER;
 const TG_APP = 'tg://resolve?domain=' + TG_USER;
-const SUB_MAX = {physics:9, chemistry:8, biology:5, math:5, english:8, islamic:5, arabic:15};
+const SUB_MAX = {physics:8, chemistry:8, biology:5, math:5, english:8, islamic:5, arabic:15};
 const CH_MIN = 90; /* تقدير: 90 دقيقة لكل فصل (فهم + حل أسئلة) */
 let sub = store.get('sixth-sub', null);
 if(!sub || typeof sub !== 'object') sub = {};
