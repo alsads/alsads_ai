@@ -2078,7 +2078,7 @@ function route(){
 window.addEventListener('hashchange', route);
 
 /* ---------- بوابة الاشتراك بالقناة (تُفعَّل عند وضع رابط القناة) ---------- */
-const TG_CHANNEL = ''; /* ضع رابط قناتك هنا مثل: 'https://t.me/اسم_القناة' */
+const TG_CHANNEL = 'https://t.me/alsads_ai'; /* رابط قناة تيليغرام المطلوب الاشتراك بها */
 (function channelGate(){
   if(!TG_CHANNEL) return;
   let ok = false; try{ ok = localStorage.getItem('sixth-gate') === 'ok'; }catch(_){}
