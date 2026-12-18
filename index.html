@@ -576,7 +576,7 @@ const tgDeep = u => {
   return n ? 'tg://resolve?domain=' + n[1] : u;
 };
 const tgName = u => { const n = String(u).match(/t\.me\/([A-Za-z]\w+)/); return n ? n[1] : ''; };
-const ME = {name:'', telegram:'em11v'};  /* telegram: اسم المستخدم بدون @ */
+const ME = {name:'', telegram:'alsads_ai'};  /* telegram: اسم المستخدم بدون @ */
 
 /* ---------- المحتوى: كل مادة لها فصول، وكل سؤال مربوط برقم فصله c ---------- */
 const SUBJECTS = [
@@ -882,7 +882,7 @@ const logoSvg = () => { const k = ++__lg; return `<svg xmlns="http://www.w3.org/
 </g>
 
 </svg>`; };
-const topbar = () => `<nav class="topbar"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false">القائمة</button><a class="brand" href="#home" aria-label="السادس AI">${logoSvg()}<span>السادس <span class="ai">AI</span></span></a>${musTopBtn()}</nav><div class="social-dock" aria-label="روابط التواصل"><a class="social-icon telegram" href="tg://resolve?domain=em11v" aria-label="تيليغرام: تحدث معي" title="تحدث معي على تيليغرام"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 4.3 18.5 20c-.24 1.1-.88 1.36-1.78.85l-4.92-3.63-2.38 2.3c-.26.26-.48.48-.98.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.62-.2L6.01 13.7l-4.8-1.5c-1.04-.33-1.06-1.04.22-1.54L20.2 3.1c.86-.32 1.61.2 1.5 1.2Z"/></svg></a><button class="social-icon tiktok" type="button" aria-label="تيك توك - الرابط قريباً" title="تيك توك: الرابط سيُضاف لاحقاً" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 7.2a6.9 6.9 0 0 1-4.2-1.4v8.1a6.1 6.1 0 1 1-5.3-6.05v3.3a2.9 2.9 0 1 0 2 2.75V2h3.3c.2 2.1 1.8 3.8 4.2 4.1v1.1Z"/></svg></button></div>`;
+const topbar = () => `<nav class="topbar"><button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false">القائمة</button><a class="brand" href="#home" aria-label="السادس AI">${logoSvg()}<span>السادس <span class="ai">AI</span></span></a>${musTopBtn()}</nav><div class="social-dock" aria-label="روابط التواصل"><a class="social-icon telegram" href="tg://resolve?domain=alsads_ai" aria-label="تيليغرام: تحدث معي" title="تحدث معي على تيليغرام"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 4.3 18.5 20c-.24 1.1-.88 1.36-1.78.85l-4.92-3.63-2.38 2.3c-.26.26-.48.48-.98.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.62-.2L6.01 13.7l-4.8-1.5c-1.04-.33-1.06-1.04.22-1.54L20.2 3.1c.86-.32 1.61.2 1.5 1.2Z"/></svg></a><button class="social-icon tiktok" type="button" aria-label="تيك توك - الرابط قريباً" title="تيك توك: الرابط سيُضاف لاحقاً" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 7.2a6.9 6.9 0 0 1-4.2-1.4v8.1a6.1 6.1 0 1 1-5.3-6.05v3.3a2.9 2.9 0 1 0 2 2.75V2h3.3c.2 2.1 1.8 3.8 4.2 4.1v1.1Z"/></svg></button></div>`;
 const countRead = s => s.chapters.filter((_, i) => read[s.id + '-' + i]).length;
 const chapLink = (s, i) => {
   const c = s.chapters[i], done = read[s.id + '-' + i];
@@ -1992,7 +1992,7 @@ function renderAbout(){
 
 
 /* ---------- الاشتراك: خطة لحاق التراكمات + تواصل تيليغرام ---------- */
-const TG_USER = 'em11v';
+const TG_USER = 'alsads_ai';
 const TG_URL = 'https://t.me/' + TG_USER;
 const TG_APP = 'tg://resolve?domain=' + TG_USER;
 const SUB_MAX = {physics:9, chemistry:8, biology:5, math:5, english:8, islamic:5, arabic:15};
