@@ -1,4 +1,4 @@
-name = "alsads-bot"
+name = "alsads-pot"
 main = "worker.js"
 compatibility_date = "2025-06-01"
 # يحافظ على المتغيرات العادية التي ضبطتها في لوحة Cloudflare عند كل نشر تلقائي
