@@ -1523,7 +1523,7 @@ async function genPlanImage(){
   const key = JSON.stringify([y, m, examDate, rows.map(r => [r.t.getDate(), r.note, r.items.map(i => [i.s, i.t, i.d])])]);
   if(key === planImgKey && planImgUrl){ show(planImgUrl); return; }
   try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(_){}
-  const W = 1080, P = 44, DATE_W = 190, GAP = 12, PILL_H = 46;
+  const W = 1080, P = 86, DATE_W = 190, GAP = 12, PILL_H = 46;
   const FF = (getComputedStyle(document.body).fontFamily || 'sans-serif');
   const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
   cv.width = W; cv.height = 400;
@@ -1532,7 +1532,7 @@ async function genPlanImage(){
   const pillText = it => { const x = subjById(it.s); return x.name + (itemLine(it) ? ' · ' + itemLine(it) : ''); };
   /* قياس */
   font(600, 26);
-  const area = W - P * 2 - DATE_W - 20;
+  const area = W - P * 2 - DATE_W - 40;
   const layout = rows.map(r => {
     const lines = [[]]; let used = 0;
     r.items.forEach(it => {
@@ -1544,57 +1544,82 @@ async function genPlanImage(){
     const h = Math.max(84, body) + 36 + (r.note ? 34 : 0);
     return {r, lines, h};
   });
-  const HEAD = 230, FOOT = 120, GAPR = 16;
-  const H = HEAD + layout.reduce((a, l) => a + l.h + GAPR, 0) + FOOT;
+  const M = 52, PT = 214, TITLE_H = 196, TH_H = 58, PAD_B = 34, FOOT = 170;
+  const PX = M, PW = W - M * 2;
+  const rowsH = layout.reduce((a, l) => a + l.h, 0);
+  const H = PT + TITLE_H + TH_H + rowsH + PAD_B + FOOT;
   cv.height = H;
   ctx.direction = 'rtl'; ctx.textAlign = 'right';
-  const g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#0d2540'); g.addColorStop(1, '#070d1c');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(W * 0.75, 90, 10, W * 0.75, 90, 520); glow.addColorStop(0, 'rgba(101,229,210,.18)'); glow.addColorStop(1, 'rgba(101,229,210,0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
   const rr = (x, y2, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y2, w, h, r) : ctx.rect(x, y2, w, h); };
-  /* الرأس */
-  font(800, 66); ctx.fillStyle = '#eaf4ff'; ctx.fillText('جدول دراستي', W - P, 100);
-  font(700, 36); ctx.fillStyle = '#65e5d2'; ctx.fillText('\u202D' + (m + 1) + ' / ' + y + '\u202C', W - P, 152);
-  const totalMin = rows.reduce((a, r) => a + r.items.reduce((s, i) => s + (+i.d || 0), 0), 0);
-  font(500, 26); ctx.fillStyle = '#a9bad0';
-  ctx.fillText(rows.length + ' أيام دراسة' + (totalMin ? ' · ' + durText(totalMin) : ''), W - P, 196);
+  /* الأطراف: طابع الموقع */
+  const g = ctx.createLinearGradient(0, 0, W * 0.5, H); g.addColorStop(0, '#0d2540'); g.addColorStop(1, '#070d1c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  let glow = ctx.createRadialGradient(W * 0.8, 70, 10, W * 0.8, 70, 560); glow.addColorStop(0, 'rgba(101,229,210,.22)'); glow.addColorStop(1, 'rgba(101,229,210,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  glow = ctx.createRadialGradient(W * 0.15, H - 60, 10, W * 0.15, H - 60, 520); glow.addColorStop(0, 'rgba(96,140,255,.20)'); glow.addColorStop(1, 'rgba(96,140,255,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(101,229,210,.35)'; ctx.lineWidth = 2; rr(16, 16, W - 32, H - 32, 30); ctx.stroke();
+  /* رأس اللوحة */
+  font(800, 58); ctx.fillStyle = '#eaf4ff'; ctx.textAlign = 'right'; ctx.fillText('السادس AI', W - M - 6, 98);
+  font(600, 28); ctx.fillStyle = '#65e5d2'; ctx.fillText('رفيقك في مذاكرة السادس العلمي', W - M - 6, 148);
   try{
     const svg = logoSvg().replace('class="lg"', 'width="256" height="256"');
     const li = new Image();
     await new Promise((res, rej) => { li.onload = res; li.onerror = rej; li.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-    ctx.drawImage(li, P, 44, 136, 136);
+    ctx.drawImage(li, M + 6, 44, 124, 124);
   }catch(_){}
-  /* الأيام */
-  let y0 = HEAD;
-  layout.forEach(({r, lines, h}) => {
-    rr(P, y0, W - P * 2, h, 22); ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(101,229,210,.22)'; ctx.lineWidth = 2; ctx.stroke();
-    const rx = W - P - 24;
-    font(800, 30); ctx.fillStyle = '#eaf4ff'; ctx.fillText(AR_DAYS[r.t.getDay()], rx, y0 + 48);
-    font(600, 24); ctx.fillStyle = '#a9bad0'; ctx.fillText('\u202D' + r.t.getDate() + ' / ' + (r.t.getMonth() + 1) + '\u202C', rx, y0 + 82);
+  /* الورقة البيضاء الكلاسيكية */
+  const PH = TITLE_H + TH_H + rowsH + PAD_B;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 18;
+  rr(PX, PT, PW, PH, 14); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#cfd6e1'; ctx.lineWidth = 2; rr(PX + 14, PT + 14, PW - 28, PH - 28, 8); ctx.stroke();
+  const cx = W / 2;
+  font(800, 62); ctx.fillStyle = '#0f1b33'; ctx.textAlign = 'center'; ctx.fillText('جدول دراستي', cx, PT + 80);
+  font(700, 34); ctx.fillStyle = '#0f766e'; ctx.fillText('\u202D' + (m + 1) + ' / ' + y + '\u202C', cx, PT + 136);
+  const totalMin = rows.reduce((a, r) => a + r.items.reduce((s, i) => s + (+i.d || 0), 0), 0);
+  font(500, 24); ctx.fillStyle = '#5b6677';
+  ctx.fillText(rows.length + ' أيام دراسة' + (totalMin ? ' · ' + durText(totalMin) : ''), cx, PT + 176);
+  /* الجدول */
+  const TX = PX + 30, TW = PW - 60, DCOL = DATE_W + 20 - 0;
+  let y0 = PT + TITLE_H;
+  ctx.fillStyle = '#eef2f7'; ctx.fillRect(TX, y0, TW, TH_H);
+  ctx.strokeStyle = '#d5dbe4'; ctx.lineWidth = 2; ctx.strokeRect(TX, y0, TW, TH_H);
+  font(700, 26); ctx.fillStyle = '#33415c'; ctx.textAlign = 'right';
+  const dateR = TX + TW - 24, itemsR = TX + TW - DCOL - 12;
+  ctx.fillText('اليوم', dateR, y0 + 38); ctx.fillText('المواد', itemsR, y0 + 38);
+  y0 += TH_H;
+  const vx = TX + TW - DCOL;
+  layout.forEach(({r, lines, h}, idx) => {
+    if(idx % 2) { ctx.fillStyle = '#fafbfd'; ctx.fillRect(TX, y0, TW, h); }
+    ctx.strokeStyle = '#d5dbe4'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(TX, y0 + h); ctx.lineTo(TX + TW, y0 + h); ctx.moveTo(TX, y0); ctx.lineTo(TX, y0 + h); ctx.moveTo(TX + TW, y0); ctx.lineTo(TX + TW, y0 + h); ctx.moveTo(vx, y0); ctx.lineTo(vx, y0 + h); ctx.stroke();
+    ctx.textAlign = 'right';
+    font(800, 30); ctx.fillStyle = '#0f1b33'; ctx.fillText(AR_DAYS[r.t.getDay()], dateR, y0 + 50);
+    font(600, 24); ctx.fillStyle = '#5b6677'; ctx.fillText('\u202D' + r.t.getDate() + ' / ' + (r.t.getMonth() + 1) + '\u202C', dateR, y0 + 84);
     let py = y0 + 18;
     lines.forEach(line => {
-      let px = W - P - DATE_W - 20;
+      let px = itemsR;
       line.forEach(({it, w}) => {
         const hue = subjById(it.s).h;
-        rr(px - w, py, w, PILL_H, 23); ctx.fillStyle = 'hsl(' + hue + ' 55% 24%)'; ctx.fill();
-        ctx.strokeStyle = 'hsl(' + hue + ' 75% 62%)'; ctx.lineWidth = 2; ctx.stroke();
-        font(600, 26); ctx.fillStyle = 'hsl(' + hue + ' 90% 88%)'; ctx.fillText(pillText(it), px - 18, py + 32);
+        rr(px - w, py, w, PILL_H, 23); ctx.fillStyle = 'hsl(' + hue + ' 80% 94%)'; ctx.fill();
+        ctx.strokeStyle = 'hsl(' + hue + ' 55% 52%)'; ctx.lineWidth = 2; ctx.stroke();
+        font(700, 26); ctx.fillStyle = 'hsl(' + hue + ' 65% 22%)'; ctx.textAlign = 'right'; ctx.fillText(pillText(it), px - 18, py + 32);
         px -= w + GAP;
       });
       py += PILL_H + GAP;
     });
-    if(r.note){ font(500, 22); ctx.fillStyle = '#a9bad0'; const nt = r.note.length > 70 ? r.note.slice(0, 70) + '…' : r.note; ctx.fillText('ملاحظة: ' + nt, W - P - DATE_W - 20, y0 + h - 14); }
-    y0 += h + GAPR;
+    if(r.note){ font(500, 22); ctx.fillStyle = '#5b6677'; ctx.textAlign = 'right'; const nt = r.note.length > 70 ? r.note.slice(0, 70) + '…' : r.note; ctx.fillText('ملاحظة: ' + nt, itemsR, y0 + h - 14); }
+    y0 += h;
   });
-  /* التذييل */
-  ctx.strokeStyle = 'rgba(101,229,210,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, H - FOOT + 10); ctx.lineTo(W - P, H - FOOT + 10); ctx.stroke();
-  font(700, 28); ctx.fillStyle = '#65e5d2'; ctx.textAlign = 'right';
-  ctx.fillText('السادس AI', W - P, H - 52);
-  font(500, 24); ctx.fillStyle = '#a9bad0'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
-  ctx.fillText('t.me/alsads_ai', P, H - 52);
-  if(examDate){ ctx.direction = 'rtl'; ctx.textAlign = 'center'; const ed = keyToDate(examDate); font(600, 24); ctx.fillStyle = '#ffd36b'; ctx.fillText('موعد الامتحان: \u202D' + ed.getDate() + ' / ' + (ed.getMonth() + 1) + ' / ' + ed.getFullYear() + '\u202C', W / 2, H - 52); }
+  /* التذييل: طابع الموقع */
+  const fy = H - FOOT + 36;
+  ctx.strokeStyle = 'rgba(101,229,210,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M + 80, fy); ctx.lineTo(W - M - 80, fy); ctx.stroke();
+  font(700, 32); ctx.fillStyle = '#65e5d2'; ctx.textAlign = 'right'; ctx.direction = 'rtl';
+  ctx.fillText('السادس AI', W - M - 6, fy + 62);
+  font(600, 28); ctx.fillStyle = '#a9bad0'; ctx.textAlign = 'left'; ctx.direction = 'ltr';
+  ctx.fillText('@alsads_ai', M + 6, fy + 62);
+  ctx.direction = 'rtl';
+  if(examDate){ ctx.textAlign = 'center'; const ed = keyToDate(examDate); font(600, 26); ctx.fillStyle = '#ffd36b'; ctx.fillText('موعد الامتحان: \u202D' + ed.getDate() + ' / ' + (ed.getMonth() + 1) + ' / ' + ed.getFullYear() + '\u202C', W / 2, fy + 62); }
   planImgUrl = cv.toDataURL('image/png'); planImgKey = key;
   show(planImgUrl);
 }
