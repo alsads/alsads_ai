@@ -103,6 +103,35 @@ async function morningPost(env){
   await send(env, env.CHANNEL, text, {reply_markup: buttons(env)});
 }
 
+
+/* منشورات شرح الموقع للقناة: كل خاصية برسالة. تُنشر بفتح /publish?key=... */
+const GUIDE = [
+  {h: '', t: '🎓 <b>أهلاً بك في السادس AI</b>\n\nموقع مجاني يجمع كل ما يحتاجه طالب السادس العلمي في مكان واحد: مواد، أسئلة، جدول، امتحانات، ومتابعة لتقدمك.\n\nفي الرسائل التالية نشرح كل خاصية بالتفصيل. اقرأها وجرّب بنفسك. 👇', b: 'افتح الموقع'},
+  {h: '#subjects', t: '📚 <b>المواد والفصول</b>\n\nتدخل أي مادة من المواد السبع وتتصفح فصولها واحدًا واحدًا.\nوبعد كل فصل تقدر تختبر نفسك بأسئلة، والموقع يحفظ ما قرأته ونتائجك.\n\n<i>ملاحظة: أسماء بعض الفصول ستُحدَّث لتطابق الكتب الرسمية بالضبط.</i>', b: 'المواد'},
+  {h: '#daily', t: '🔥 <b>سؤال اليوم والسلسلة</b>\n\nكل يوم سؤال جديد. حلّه يومياً لتزيد <b>سلسلتك</b> (عدد الأيام المتتالية).\nخمس دقائق باليوم تصنع فرقاً كبيراً مع الوقت، وكسر السلسلة يشجعك على الاستمرار.', b: 'سؤال اليوم'},
+  {h: '#plan', t: '🗓 <b>جدولي: خطط دراستك</b>\n\nثلاث خطوات فقط:\n1️⃣ اختر اليوم\n2️⃣ اختر موادك\n3️⃣ حدد المدة واضغط «تم»\n\nتقدر تكرر الجدول عدة أسابيع، وتشوف كل أيامك الشهرية، وتحصل على <b>صورة جدولك</b> تحفظها بالموبايل أو تشاركها.', b: 'جدولي'},
+  {h: '#exams-term', t: '📝 <b>الامتحانات الفصلية</b>\n\nأسئلة مكتوبة على شكل ورقة امتحان حقيقية، لكل فصل أكثر من نموذج، ومدتها 40 دقيقة.\nتحل على ورقتك، ثم تضغط <b>«اطلاع على الأجوبة»</b> وتصحح لنفسك بنفسك: ✓ أو ✗ لكل سؤال، وتشوف درجتك من 20.\nوتقدر تطبعها.\n\nالمتوفر الآن: الفصل الأول من <b>الرياضيات والفيزياء والكيمياء</b>. باقي المواد قيد الإعداد.', b: 'الامتحانات الفصلية'},
+  {h: '#mistakes', t: '📕 <b>دفتر أخطائي</b>\n\nأي سؤال تغلط فيه ينحفظ تلقائياً بدفتر خاص بك.\nبعدها تراجعهم بجلسة قصيرة من 10 أسئلة، وكل سؤال تجاوب عليه صح يطلع من الدفتر.\nالأخطاء المكررة هي أسهل شي تصلحه، فلا تهملها.', b: 'دفتر أخطائي'},
+  {h: '#achievements', t: '🏆 <b>النقاط والمستويات والأوسمة</b>\n\nكل ما تدرس وتحل تكسب نقاطاً (XP) وترتقي بالمستويات من «بداية الطريق» حتى «أسطورة السادس»، وتجمع أوسمة عند إنجازك أشياء معينة.\nهي طريقة ممتعة تخليك تكمل ولا تمل.', b: 'إنجازاتي'},
+  {h: '#home', t: '⏱ <b>أدوات تساعدك على التركيز</b>\n\n• مؤقت للدراسة وفترات راحة\n• وضع راحة العين\n• موسيقى هادئة أثناء المذاكرة\n• وضع خفيف للموبايلات البطيئة\n\nتجدها داخل الموقع، جرّب ما يناسبك.', b: 'افتح الموقع'},
+  {h: '#home', t: '📲 <b>ثبّت الموقع كتطبيق</b>\n\nمن زر «تثبيت» داخل الموقع (أو «إضافة للشاشة الرئيسية» بالآيفون) يصير عندك كتطبيق على موبايلك، يفتح بسرعة وبدون شريط المتصفح، وبعض الصفحات تشتغل حتى لو النت ضعيف.', b: 'افتح الموقع'},
+  {h: '#external', t: '🧑‍🎓 <b>صفحة الطلاب الخارجيين</b>\n\nصفحة مخصصة للطلاب الخارجيين لتوضيح ما يخصهم.\nنضيف فيها المعلومات الرسمية فقط عند التأكد منها، لذلك تابع القناة لأي تحديث.', b: 'الطلاب الخارجيون'},
+  {h: '#subscribe', t: '🤝 <b>صفحة الاشتراك</b>\n\nإذا عندك تراكم بفصول معينة، تختار المواد ثم <b>أرقام الفصول</b> بدقة، وتكتب اسمك، ويجهز لك الموقع رسالة جاهزة تبعثها لنا على تيليجرام.', b: 'الاشتراك'},
+  {h: '', t: '🤖 <b>بوت السادس AI</b>\n\nأوامر البوت: /daily سؤال اليوم · /exam العد التنازلي · /tip نصيحة مذاكرة · /verify تأكد من اشتراكك · /site رابط الموقع.\n\nافتح البوت واكتب <code>/start</code>: @alsads_ai_bot\n\nشاركوا القناة مع زملائكم، وبالتوفيق للجميع. 🌟', b: 'افتح الموقع'}
+];
+async function publishGuide(env, only){
+  const out = [];
+  for(let i = 0; i < GUIDE.length; i++){
+    if(only && only !== i + 1) continue;
+    const g = GUIDE[i];
+    const kb = /^https:\/\//.test(env.SITE_URL || '') ? {inline_keyboard: [[{text: g.b, url: site(env, g.h)}]]} : undefined;
+    const r = await send(env, env.CHANNEL, g.t, kb ? {reply_markup: kb} : {});
+    out.push({n: i + 1, ok: !!r.ok, error: r.ok ? undefined : r.description});
+    await new Promise(f => setTimeout(f, 1500));
+  }
+  return out;
+}
+
 async function setup(env, origin){
   const hook = await tg(env, 'setWebhook', {url: origin + '/webhook', secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message']});
   const cmds = await tg(env, 'setMyCommands', {commands: COMMANDS});
@@ -118,6 +147,12 @@ export default {
       if(!env.SETUP_KEY || url.searchParams.get('key') !== env.SETUP_KEY) return new Response('forbidden', {status: 403});
       if(!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return new Response('BOT_TOKEN and WEBHOOK_SECRET must be set', {status: 500});
       return Response.json(await setup(env, url.origin));
+    }
+    if(url.pathname === '/publish'){
+      if(!env.SETUP_KEY || url.searchParams.get('key') !== env.SETUP_KEY) return new Response('forbidden', {status: 403});
+      if(!env.BOT_TOKEN || !env.CHANNEL) return new Response('BOT_TOKEN and CHANNEL must be set', {status: 500});
+      const only = parseInt(url.searchParams.get('part') || '', 10) || 0;
+      return Response.json(await publishGuide(env, only));
     }
     if(url.pathname === '/webhook' && req.method === 'POST'){
       if(!env.WEBHOOK_SECRET || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) return new Response('forbidden', {status: 401});
